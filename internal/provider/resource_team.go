@@ -26,6 +26,7 @@ func (r *TeamResource) Metadata(_ context.Context, req resource.MetadataRequest,
 type teamModel struct {
 	ID            types.String `tfsdk:"id"`
 	Name          types.String `tfsdk:"name"`
+	TeamleadID    types.String `tfsdk:"teamlead_id"`
 	MemberIDs     types.List   `tfsdk:"member_ids"`
 	CreatedAt     types.String `tfsdk:"created_at"`
 	ProvisionedBy types.String `tfsdk:"provisioned_by"`
@@ -45,6 +46,10 @@ func (r *TeamResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 			"name": schema.StringAttribute{
 				Required:    true,
 				Description: "Team name.",
+			},
+			"teamlead_id": schema.StringAttribute{
+				Optional: true, Computed: true,
+				Description: "ID of the team member granted team editor permissions. Changing the assignment requires an administrator. Omit to follow the API, or set an empty string to revoke the assignment.",
 			},
 			"member_ids": schema.ListAttribute{
 				Optional:    true,
@@ -83,10 +88,12 @@ func (r *TeamResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
-	body := map[string]any{
-		"name":       plan.Name.ValueString(),
-		"member_ids": stringListToAny(ctx, plan.MemberIDs),
+	var config teamModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
+	body := teamWriteBody(ctx, plan, config)
 
 	result, err := r.client.post(ctx, "/api/v1/teams", body)
 	if err != nil {
@@ -122,10 +129,12 @@ func (r *TeamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
-	body := map[string]any{
-		"name":       plan.Name.ValueString(),
-		"member_ids": stringListToAny(ctx, plan.MemberIDs),
+	var config teamModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
+	body := teamWriteBody(ctx, plan, config)
 
 	result, err := r.client.put(ctx, "/api/v1/teams/"+plan.ID.ValueString(), body)
 	if err != nil {
@@ -150,12 +159,24 @@ func (r *TeamResource) ImportState(ctx context.Context, req resource.ImportState
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
+func teamWriteBody(ctx context.Context, plan, config teamModel) map[string]any {
+	body := map[string]any{"name": plan.Name.ValueString()}
+	if !config.MemberIDs.IsNull() {
+		body["member_ids"] = stringListToAny(ctx, plan.MemberIDs)
+	}
+	if !config.TeamleadID.IsNull() {
+		body["teamlead_id"] = plan.TeamleadID.ValueString()
+	}
+	return body
+}
+
 func teamModelFromAPI(m map[string]any) teamModel {
 	memberIDs := stringSliceFromMap(m, "member_ids")
 	memberList := stringSliceToList(memberIDs)
 	return teamModel{
 		ID:            types.StringValue(strFromMap(m, "id")),
 		Name:          types.StringValue(strFromMap(m, "name")),
+		TeamleadID:    types.StringValue(strFromMap(m, "teamlead_id")),
 		MemberIDs:     memberList,
 		CreatedAt:     types.StringValue(strFromMap(m, "created_at")),
 		ProvisionedBy: nullableString(strFromMap(m, "provisioned_by")),

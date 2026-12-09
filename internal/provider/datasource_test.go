@@ -8,6 +8,9 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -349,6 +352,32 @@ func TestIntegrationsDataSource_TypeFilter(t *testing.T) {
 	for _, m := range matched {
 		if strFromMap(m, "type") != "webhook" {
 			t.Errorf("non-webhook item in filtered result: %v", m)
+		}
+	}
+}
+
+func TestReadinessFindingCode(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		_ = json.NewEncoder(w).Encode(map[string]any{"checks": []map[string]string{
+			{"code": "future_code", "detail": "New finding"},
+			{"detail": "Legacy finding"},
+		}})
+	}))
+	defer srv.Close()
+	ctx := context.Background()
+	d := ReadinessDataSource{client: newClient(srv.URL, "")}
+	var schemaResp datasource.SchemaResponse
+	d.Schema(ctx, datasource.SchemaRequest{}, &schemaResp)
+	resp := datasource.ReadResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+	d.Read(ctx, datasource.ReadRequest{}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatal(resp.Diagnostics)
+	}
+	for i, want := range []types.String{types.StringValue("future_code"), types.StringNull()} {
+		var got types.String
+		diags := resp.State.GetAttribute(ctx, path.Root("checks").AtListIndex(i).AtName("code"), &got)
+		if diags.HasError() || !got.Equal(want) {
+			t.Fatalf("check %d code = %v, want %v (%v)", i, got, want, diags)
 		}
 	}
 }

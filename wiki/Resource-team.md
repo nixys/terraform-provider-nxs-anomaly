@@ -10,6 +10,7 @@ resource "anomaly_team" "ops" {
   member_ids = [
     anomaly_user.alice.id,
   ]
+  teamlead_id = anomaly_user.alice.id
 }
 ```
 
@@ -23,6 +24,7 @@ resource "anomaly_team" "ops" {
 ### Optional
 
 - `member_ids` (List of String) List of user IDs that are members of this team.
+- `teamlead_id` (String) ID of the team member granted team editor permissions. Changing the assignment requires an administrator. Omit to follow the API, or set an empty string to revoke the assignment.
 
 ### Read-Only
 

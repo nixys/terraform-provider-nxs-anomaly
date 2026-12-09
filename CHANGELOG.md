@@ -154,3 +154,11 @@
 - Read through the final page when the API estimates a collection's total.
   Name and username lookups use server-side search on supported collections
   and still require exact matches.
+
+## 1.5.0
+
+- Manage a team's lead with `anomaly_team.teamlead_id` and read the assignment
+  through both team data sources. This requires the team lead API added after
+  nxs-anomaly 1.12.6. An omitted assignment follows the server.
+- Expose the stable finding code in `anomaly_readiness.checks` when supplied
+  by nxs-anomaly 1.12.6 or later.

@@ -29,7 +29,7 @@ Use infrastructure as code to manage:
 
 The provider is published in the [Terraform Registry](https://registry.terraform.io/providers/nixys/nxs-anomaly/latest)
 as `nixys/nxs-anomaly`, with signed releases. The examples require the `1.x` release
-line (`~> 1.1`); see the [changelog](CHANGELOG.md) for what changed between releases.
+line (`~> 1.5`); see the [changelog](CHANGELOG.md) for what changed between releases.
 Resource and data-source schemas in `docs/` are the authoritative attribute reference.
 
 ## Contents
@@ -67,7 +67,7 @@ Resource and data-source schemas in `docs/` are the authoritative attribute refe
 |-----------|-------------------|
 | Terraform | 1.0 |
 | nxs-anomaly | A compatible API `/api/v1/` release; verify acceptance tests for the target service version |
-| Go (building from source) | 1.27.1 (see `go.mod`) |
+| Go (building from source) | 1.27.4 (see `go.mod`) |
 
 ---
 
@@ -82,7 +82,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.5"
     }
   }
 }
@@ -223,7 +223,11 @@ output "alice_id" {
 
 ### anomaly_team
 
-Manages an on-call team.
+Manages an on-call team. Provider 1.5.0 supports assigning a lead on servers
+that include nxs-anomaly commit `1bb9f80` (after 1.12.6). An administrator
+can set `teamlead_id` to a user in `member_ids`. Omit the attribute to follow
+the server assignment, or set it to `""` to revoke the grant. Both the single
+team lookup and the team list return `null` for teams without a lead.
 
 #### Attributes
 
@@ -231,6 +235,7 @@ Manages an on-call team.
 |---------|----------|----------|
 | `name` | ✓ | Team name |
 | `member_ids` | | IDs of users in the team |
+| `teamlead_id` | | ID of the member with team editor permissions |
 | `id` | computed | Resource ID |
 | `created_at` | computed | |
 | `updated_at` | computed | |
@@ -244,6 +249,7 @@ resource "anomaly_team" "ops" {
     anomaly_user.alice.id,
     anomaly_user.bob.id,
   ]
+  teamlead_id = anomaly_user.alice.id
 }
 ```
 
@@ -1129,7 +1135,10 @@ Computed: `timezone`, `segments`, `gaps`, `overlaps`, `warnings`,
 
 #### anomaly_readiness
 
-Reports whether this installation can notify anyone.
+Reports whether this installation can notify anyone. With nxs-anomaly 1.12.6
+or later, `checks[*].code` exposes stable finding codes for automation and
+localization. Use `detail` when a code is unknown or absent. Older servers
+return no code, which the provider represents as `null`.
 
 ```hcl
 data "anomaly_readiness" "check" {}
@@ -1191,7 +1200,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.5"
     }
   }
 }

@@ -31,6 +31,7 @@ var readinessCheckAttrTypes = map[string]attr.Type{
 	"key":      types.StringType,
 	"title":    types.StringType,
 	"severity": types.StringType,
+	"code":     types.StringType,
 	"detail":   types.StringType,
 	"items":    types.ListType{ElemType: types.StringType},
 }
@@ -84,6 +85,7 @@ func (d *ReadinessDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 							Description: "ok, warning or blocker. A check that could not run is " +
 								"reported as a blocker, never as a pass.",
 						},
+						"code":   schema.StringAttribute{Computed: true, Description: "Stable finding code when supplied by the API. Use detail for unknown or absent codes."},
 						"detail": schema.StringAttribute{Computed: true},
 						"items": schema.ListAttribute{
 							Computed:    true,
@@ -128,6 +130,7 @@ func (d *ReadinessDataSource) Read(ctx context.Context, _ datasource.ReadRequest
 			"key":      types.StringValue(strFromMap(c, "key")),
 			"title":    types.StringValue(strFromMap(c, "title")),
 			"severity": types.StringValue(strFromMap(c, "severity")),
+			"code":     nullableString(strFromMap(c, "code")),
 			"detail":   types.StringValue(strFromMap(c, "detail")),
 			"items":    stringSliceToList(stringSliceFromMap(c, "items")),
 		})
