@@ -22,6 +22,7 @@ data "anomaly_schedules" "all" {}
 Read-Only:
 
 - `created_at` (String)
+- `duty_role` (String)
 - `enabled` (Boolean)
 - `id` (String)
 - `name` (String)

@@ -25,6 +25,7 @@ type integrationDataSourceModel struct {
 	Routes             types.List   `tfsdk:"routes"`
 	NotificationPolicy types.Object `tfsdk:"notification_policy"`
 	Templates          types.Map    `tfsdk:"templates"`
+	Grafana            types.String `tfsdk:"grafana"`
 	Pipeline           types.String `tfsdk:"pipeline"`
 	ProvisionedBy      types.String `tfsdk:"provisioned_by"`
 	TeamID             types.String `tfsdk:"team_id"`
@@ -59,12 +60,14 @@ func (d *IntegrationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 						"is_default":          schema.BoolAttribute{Computed: true},
 						"labels":              schema.MapAttribute{Computed: true, ElementType: types.StringType},
 						"pattern":             schema.StringAttribute{Computed: true},
+						"coordinator_role":    schema.StringAttribute{Computed: true},
 						"escalation_chain_id": schema.StringAttribute{Computed: true},
 					},
 				},
 			},
 			"notification_policy": notificationPolicyDataSourceSchema(),
 			"templates":           schema.MapAttribute{Computed: true, ElementType: types.StringType},
+			"grafana":             schema.StringAttribute{Computed: true, Description: "Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear."},
 			"pipeline": schema.StringAttribute{
 				Computed: true,
 				Description: "Ingest pipeline as a JSON array of stages. Runs after route selection, " +
@@ -148,6 +151,7 @@ func (d *IntegrationDataSource) Read(ctx context.Context, req datasource.ReadReq
 		Routes:             model.Routes,
 		NotificationPolicy: model.NotificationPolicy,
 		Templates:          model.Templates,
+		Grafana:            model.Grafana,
 		Pipeline:           model.Pipeline,
 		ProvisionedBy:      model.ProvisionedBy,
 		TeamID:             model.TeamID,

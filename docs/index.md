@@ -22,7 +22,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.6"
     }
   }
 }

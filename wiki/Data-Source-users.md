@@ -36,6 +36,7 @@ Read-Only:
 - `id` (String)
 - `locale` (String)
 - `mattermost_id` (String)
+- `max_id` (String)
 - `name` (String)
 - `notification_policies` (Attributes) (see [below for nested schema](#nestedatt--users--notification_policies))
 - `notification_targets` (Attributes List) (see [below for nested schema](#nestedatt--users--notification_targets))

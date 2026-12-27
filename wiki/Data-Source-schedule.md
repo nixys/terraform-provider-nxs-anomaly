@@ -22,6 +22,7 @@ data "anomaly_schedule" "example" {
 ### Read-Only
 
 - `created_at` (String)
+- `duty_role` (String)
 - `enabled` (Boolean)
 - `notify_on_shift_change` (Boolean)
 - `rotation` (Attributes) (see [below for nested schema](#nestedatt--rotation))

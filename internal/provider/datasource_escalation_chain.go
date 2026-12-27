@@ -37,9 +37,17 @@ func (d *EscalationChainDataSource) Schema(_ context.Context, _ datasource.Schem
 				Computed: true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id":               schema.StringAttribute{Computed: true},
-						"kind":             schema.StringAttribute{Computed: true},
-						"user_ids":         schema.ListAttribute{Computed: true, ElementType: types.StringType},
+						"id":       schema.StringAttribute{Computed: true},
+						"kind":     schema.StringAttribute{Computed: true},
+						"user_ids": schema.ListAttribute{Computed: true, ElementType: types.StringType},
+						"time_window": schema.SingleNestedAttribute{Computed: true, Attributes: map[string]schema.Attribute{
+							"start":               schema.StringAttribute{Computed: true},
+							"end":                 schema.StringAttribute{Computed: true},
+							"timezone":            schema.StringAttribute{Computed: true},
+							"outside_schedule_id": schema.StringAttribute{Computed: true},
+							"days":                schema.SetAttribute{Computed: true, ElementType: types.StringType},
+						}},
+						"duty_role":        schema.StringAttribute{Computed: true},
 						"schedule_id":      schema.StringAttribute{Computed: true},
 						"allow_uncovered":  schema.BoolAttribute{Computed: true},
 						"team_id":          schema.StringAttribute{Computed: true},

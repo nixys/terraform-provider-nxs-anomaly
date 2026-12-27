@@ -34,6 +34,7 @@ Read-Only:
 - `body_template` (String)
 - `cooldown_minutes` (Number)
 - `delay_minutes` (Number)
+- `duty_role` (String)
 - `fallback_to_all` (Boolean)
 - `from_position` (Number)
 - `headers` (Map of String, Sensitive)
@@ -44,6 +45,7 @@ Read-Only:
 - `schedule_id` (String)
 - `subject_template` (String)
 - `team_id` (String)
+- `time_window` (Attributes) (see [below for nested schema](#nestedatt--steps--time_window))
 - `token` (String, Sensitive)
 - `token_env` (String)
 - `tracker_type` (String)
@@ -51,3 +53,14 @@ Read-Only:
 - `user_id` (String)
 - `user_ids` (List of String)
 - `webhook_url` (String)
+
+<a id="nestedatt--steps--time_window"></a>
+### Nested Schema for `steps.time_window`
+
+Read-Only:
+
+- `days` (Set of String)
+- `end` (String)
+- `outside_schedule_id` (String)
+- `start` (String)
+- `timezone` (String)

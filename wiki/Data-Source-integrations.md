@@ -44,6 +44,7 @@ output "integration_keys" {
 Read-Only:
 
 - `created_at` (String)
+- `grafana` (String)
 - `group_by` (List of String)
 - `heartbeat` (Attributes) (see [below for nested schema](#nestedatt--integrations--heartbeat))
 - `id` (String)
@@ -99,6 +100,7 @@ Read-Only:
 
 Read-Only:
 
+- `coordinator_role` (String)
 - `escalation_chain_id` (String)
 - `id` (String)
 - `is_default` (Boolean)

@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -37,6 +38,27 @@ type escalationChainModel struct {
 	UpdatedAt     types.String `tfsdk:"updated_at"`
 }
 
+var dutyWindowTypes = map[string]attr.Type{
+	"start": types.StringType, "end": types.StringType, "timezone": types.StringType, "outside_schedule_id": types.StringType, "days": types.SetType{ElemType: types.StringType},
+}
+
+func dutyWindowFromAPI(raw any) types.Object {
+	w, ok := raw.(map[string]any)
+	if !ok || w == nil {
+		return types.ObjectNull(dutyWindowTypes)
+	}
+	days := stringSliceFromMap(w, "days")
+	if days == nil {
+		days = []string{}
+	}
+	set, _ := types.SetValueFrom(context.Background(), types.StringType, days)
+	values := map[string]attr.Value{"days": set}
+	for _, k := range []string{"start", "end", "timezone", "outside_schedule_id"} {
+		values[k] = types.StringValue(strFromMap(w, k))
+	}
+	return types.ObjectValueMust(dutyWindowTypes, values)
+}
+
 // stepAttrTypes covers all fields across all step kinds.
 // Fields not applicable to a given kind are stored as zero/empty values.
 var stepAttrTypes = map[string]attr.Type{
@@ -45,6 +67,8 @@ var stepAttrTypes = map[string]attr.Type{
 	// NOTIFY_USER
 	"user_ids": types.ListType{ElemType: types.StringType},
 	// NOTIFY_SCHEDULE
+	"time_window":     types.ObjectType{AttrTypes: dutyWindowTypes},
+	"duty_role":       types.StringType,
 	"schedule_id":     types.StringType,
 	"allow_uncovered": types.BoolType,
 	// NOTIFY_TEAM / NOTIFY_DUTY_USERS
@@ -105,6 +129,14 @@ func (r *EscalationChainResource) Schema(_ context.Context, _ resource.SchemaReq
 							Description: "User IDs to notify (NOTIFY_USER).",
 						},
 						// NOTIFY_SCHEDULE
+						"time_window": schema.SingleNestedAttribute{Description: "Select the primary schedule inside this window and outside_schedule_id otherwise. Both schedules use the same duty role filter.", Optional: true, Attributes: map[string]schema.Attribute{
+							"start":               schema.StringAttribute{Required: true},
+							"end":                 schema.StringAttribute{Required: true},
+							"timezone":            schema.StringAttribute{Required: true},
+							"outside_schedule_id": schema.StringAttribute{Required: true},
+							"days":                schema.SetAttribute{Description: "Lowercase three-letter weekdays. Use an empty set for every day.", Required: true, ElementType: types.StringType},
+						}},
+						"duty_role": schema.StringAttribute{Description: "Required duty role for NOTIFY_SCHEDULE. Leave empty to accept any role.", Optional: true, Computed: true, Default: stringdefault.StaticString("")},
 						"schedule_id": schema.StringAttribute{
 							Optional:    true,
 							Computed:    true,
@@ -325,6 +357,20 @@ func stepsFromPlan(ctx context.Context, list types.List) []any {
 		if id := attrStr(a, "id"); id != "" {
 			step["id"] = id
 		}
+		setIfNonEmpty(step, a, "duty_role")
+		if w, ok := a["time_window"].(types.Object); ok && !w.IsNull() && !w.IsUnknown() {
+			fields := w.Attributes()
+			window := map[string]any{}
+			for _, k := range []string{"start", "end", "timezone", "outside_schedule_id"} {
+				window[k] = attrStr(fields, k)
+			}
+			days := []any{}
+			for _, day := range fields["days"].(types.Set).Elements() {
+				days = append(days, day.(types.String).ValueString())
+			}
+			window["days"] = days
+			step["time_window"] = window
+		}
 		setIfNonEmpty(step, a, "schedule_id")
 		setIfNonEmpty(step, a, "team_id")
 		setIfNonEmpty(step, a, "user_id")
@@ -377,6 +423,8 @@ func escalationChainModelFromAPI(m map[string]any) escalationChainModel {
 			"id":               types.StringValue(strFromMap(s, "id")),
 			"kind":             types.StringValue(strFromMap(s, "kind")),
 			"user_ids":         stringSliceToList(stringSliceFromMap(s, "user_ids")),
+			"time_window":      dutyWindowFromAPI(s["time_window"]),
+			"duty_role":        types.StringValue(strFromMap(s, "duty_role")),
 			"schedule_id":      types.StringValue(strFromMap(s, "schedule_id")),
 			"allow_uncovered":  types.BoolValue(boolFromMap(s, "allow_uncovered", false)),
 			"team_id":          types.StringValue(strFromMap(s, "team_id")),

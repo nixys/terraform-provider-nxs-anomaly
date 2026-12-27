@@ -107,7 +107,7 @@ func TestValidStepKinds_AllPresent(t *testing.T) {
 }
 
 func TestValidIntegrationTypes_AllPresent(t *testing.T) {
-	required := []string{"webhook", "alertmanager", "pagerduty", "victorops", "grafana-alerting"}
+	required := []string{"webhook", "slack", "monium", "alertmanager", "pagerduty", "victorops", "grafana-alerting"}
 	set := make(map[string]bool, len(validIntegrationTypes))
 	for _, k := range validIntegrationTypes {
 		set[k] = true

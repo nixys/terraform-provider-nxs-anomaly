@@ -49,6 +49,7 @@ Read-Only:
 
 Read-Only:
 
+- `code` (String) Stable finding code when supplied by the API. Use detail for unknown or absent codes.
 - `detail` (String)
 - `items` (List of String) The specific objects at fault.
 - `key` (String)

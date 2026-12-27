@@ -25,6 +25,7 @@ data "anomaly_user" "example" {
 - `email` (String)
 - `locale` (String) UI language for this person. Empty means the UI follows their browser.
 - `mattermost_id` (String)
+- `max_id` (String)
 - `name` (String)
 - `notification_policies` (Attributes) (see [below for nested schema](#nestedatt--notification_policies))
 - `notification_targets` (Attributes List) (see [below for nested schema](#nestedatt--notification_targets))

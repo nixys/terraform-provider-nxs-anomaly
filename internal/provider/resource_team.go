@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -24,12 +25,14 @@ func (r *TeamResource) Metadata(_ context.Context, req resource.MetadataRequest,
 }
 
 type teamModel struct {
-	ID            types.String `tfsdk:"id"`
-	Name          types.String `tfsdk:"name"`
-	MemberIDs     types.List   `tfsdk:"member_ids"`
-	CreatedAt     types.String `tfsdk:"created_at"`
-	ProvisionedBy types.String `tfsdk:"provisioned_by"`
-	UpdatedAt     types.String `tfsdk:"updated_at"`
+	GrafanaCatalog types.String `tfsdk:"grafana_catalog"`
+	ID             types.String `tfsdk:"id"`
+	Name           types.String `tfsdk:"name"`
+	TeamleadID     types.String `tfsdk:"teamlead_id"`
+	MemberIDs      types.List   `tfsdk:"member_ids"`
+	CreatedAt      types.String `tfsdk:"created_at"`
+	ProvisionedBy  types.String `tfsdk:"provisioned_by"`
+	UpdatedAt      types.String `tfsdk:"updated_at"`
 }
 
 func (r *TeamResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -46,6 +49,11 @@ func (r *TeamResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Required:    true,
 				Description: "Team name.",
 			},
+			"teamlead_id": schema.StringAttribute{
+				Optional: true, Computed: true,
+				Description: "ID of the team member granted team editor permissions. Changing the assignment requires an administrator. Omit to follow the API, or set an empty string to revoke the assignment.",
+			},
+			"grafana_catalog": schema.StringAttribute{Optional: true, Computed: true, Validators: []validator.String{grafanaJSON{array: true}}, Description: "EE team Grafana entries as a JSON list. Use jsonencode([]) to remove unused entries."},
 			"member_ids": schema.ListAttribute{
 				Optional:    true,
 				Computed:    true,
@@ -83,17 +91,21 @@ func (r *TeamResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
-	body := map[string]any{
-		"name":       plan.Name.ValueString(),
-		"member_ids": stringListToAny(ctx, plan.MemberIDs),
+	var config teamModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
+	body := teamWriteBody(ctx, plan, config)
 
 	result, err := r.client.post(ctx, "/api/v1/teams", body)
 	if err != nil {
 		resp.Diagnostics.AddError("create team failed", err.Error())
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, teamModelFromAPI(result))...)
+	model := teamModelFromAPI(result)
+	model.GrafanaCatalog = keepEquivalentJSON(model.GrafanaCatalog, plan.GrafanaCatalog)
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }
 
 func (r *TeamResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -112,7 +124,9 @@ func (r *TeamResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		resp.Diagnostics.AddError("read team failed", err.Error())
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, teamModelFromAPI(result))...)
+	model := teamModelFromAPI(result)
+	model.GrafanaCatalog = keepEquivalentJSON(model.GrafanaCatalog, state.GrafanaCatalog)
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }
 
 func (r *TeamResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -122,17 +136,21 @@ func (r *TeamResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
-	body := map[string]any{
-		"name":       plan.Name.ValueString(),
-		"member_ids": stringListToAny(ctx, plan.MemberIDs),
+	var config teamModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
+	body := teamWriteBody(ctx, plan, config)
 
 	result, err := r.client.put(ctx, "/api/v1/teams/"+plan.ID.ValueString(), body)
 	if err != nil {
 		resp.Diagnostics.AddError("update team failed", err.Error())
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, teamModelFromAPI(result))...)
+	model := teamModelFromAPI(result)
+	model.GrafanaCatalog = keepEquivalentJSON(model.GrafanaCatalog, plan.GrafanaCatalog)
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }
 
 func (r *TeamResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -150,16 +168,32 @@ func (r *TeamResource) ImportState(ctx context.Context, req resource.ImportState
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
+func teamWriteBody(ctx context.Context, plan, config teamModel) map[string]any {
+	body := map[string]any{"name": plan.Name.ValueString()}
+	if !config.GrafanaCatalog.IsNull() {
+		grafanaWrite(body, "grafana_catalog", plan.GrafanaCatalog)
+	}
+	if !config.MemberIDs.IsNull() {
+		body["member_ids"] = stringListToAny(ctx, plan.MemberIDs)
+	}
+	if !config.TeamleadID.IsNull() {
+		body["teamlead_id"] = plan.TeamleadID.ValueString()
+	}
+	return body
+}
+
 func teamModelFromAPI(m map[string]any) teamModel {
 	memberIDs := stringSliceFromMap(m, "member_ids")
 	memberList := stringSliceToList(memberIDs)
 	return teamModel{
-		ID:            types.StringValue(strFromMap(m, "id")),
-		Name:          types.StringValue(strFromMap(m, "name")),
-		MemberIDs:     memberList,
-		CreatedAt:     types.StringValue(strFromMap(m, "created_at")),
-		ProvisionedBy: nullableString(strFromMap(m, "provisioned_by")),
-		UpdatedAt:     types.StringValue(strFromMap(m, "updated_at")),
+		ID:             types.StringValue(strFromMap(m, "id")),
+		Name:           types.StringValue(strFromMap(m, "name")),
+		TeamleadID:     types.StringValue(strFromMap(m, "teamlead_id")),
+		GrafanaCatalog: grafanaRead(m["grafana_catalog"]),
+		MemberIDs:      memberList,
+		CreatedAt:      types.StringValue(strFromMap(m, "created_at")),
+		ProvisionedBy:  nullableString(strFromMap(m, "provisioned_by")),
+		UpdatedAt:      types.StringValue(strFromMap(m, "updated_at")),
 	}
 }
 

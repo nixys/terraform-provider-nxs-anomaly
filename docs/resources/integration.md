@@ -60,6 +60,7 @@ output "webhook_url" {
 
 ### Optional
 
+- `grafana` (String) Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear.
 - `group_by` (List of String) Alert fields used for grouping alerts into alert groups.
 - `heartbeat` (Attributes) Silence detection: raise a SourceSilent alert when this source stops sending. Opt-in — with interval_seconds unset (0) the integration is never reported for being quiet. (see [below for nested schema](#nestedatt--heartbeat))
 - `kafka_topic` (String) Kafka topic used for integration outbox events.
@@ -70,7 +71,7 @@ output "webhook_url" {
 - `source_type` (String)
 - `team_id` (String) ID of the team that owns this integration.
 - `templates` (Map of String) Go template strings keyed by channel name (telegram, email, webhook, sms, phone; "default" covers the rest) used for notification rendering. Variables: title, severity, reason, group_id, status, user_name, user_username, labels (all of the alert's labels as "k=v, k=v"), and label_<name> for each one — so {{ .label_pod }} and {{ .label_namespace }} name the pod and namespace. Characters a template identifier cannot hold become underscores, so kubernetes.io/name is label_kubernetes_io_name. E.g. "*[{{ .severity }}]* {{ .title }} ({{ .label_namespace }})"; CamelCase aliases such as {{ .Severity }} also resolve. Removing the attribute keeps the value already stored; set templates = {} to clear them and fall back to the built-in format.
-- `type` (String) Integration type: webhook, alertmanager, pagerduty, victorops, grafana-alerting.
+- `type` (String) Supported integration types include webhook, slack, monium, alertmanager, pagerduty, victorops and grafana-alerting.
 - `webhook_secret` (String, Sensitive) HMAC secret for webhook signature validation (X-Hub-Signature-256).
 
 ### Read-Only
@@ -125,6 +126,7 @@ Required:
 
 Optional:
 
+- `coordinator_role` (String) Override the service coordinator duty role for this route.
 - `escalation_chain_id` (String) ID of the escalation chain to trigger.
 - `id` (String)
 - `is_default` (Boolean) Exactly one route per integration must be the default.

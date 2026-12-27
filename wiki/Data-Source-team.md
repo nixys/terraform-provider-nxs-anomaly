@@ -23,4 +23,5 @@ data "anomaly_team" "example" {
 
 - `created_at` (String)
 - `member_ids` (List of String)
+- `teamlead_id` (String) ID of the team lead, or null when unassigned.
 - `updated_at` (String)

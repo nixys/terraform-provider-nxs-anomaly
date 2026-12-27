@@ -30,6 +30,7 @@ data "anomaly_integration" "example" {
 ### Read-Only
 
 - `created_at` (String)
+- `grafana` (String) Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear.
 - `group_by` (List of String)
 - `heartbeat` (Attributes) (see [below for nested schema](#nestedatt--heartbeat))
 - `kafka_topic` (String)
@@ -85,6 +86,7 @@ Read-Only:
 
 Read-Only:
 
+- `coordinator_role` (String)
 - `escalation_chain_id` (String)
 - `id` (String)
 - `is_default` (Boolean)

@@ -30,6 +30,7 @@ resource "anomaly_schedule" "weekdays" {
 
 ### Optional
 
+- `duty_role` (String) Duty role inherited by schedule overrides. Defaults to primary.
 - `enabled` (Boolean) Whether this schedule participates in on-call resolution.
 - `notify_on_shift_change` (Boolean) Notify participants when the active on-call shift changes.
 - `rotation` (Attributes) (see [below for nested schema](#nestedatt--rotation))

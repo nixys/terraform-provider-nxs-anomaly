@@ -34,6 +34,7 @@ func (r *ScheduleResource) Metadata(_ context.Context, req resource.MetadataRequ
 type scheduleModel struct {
 	ID                  types.String `tfsdk:"id"`
 	Name                types.String `tfsdk:"name"`
+	DutyRole            types.String `tfsdk:"duty_role"`
 	Timezone            types.String `tfsdk:"timezone"`
 	TeamID              types.String `tfsdk:"team_id"`
 	Enabled             types.Bool   `tfsdk:"enabled"`
@@ -78,7 +79,8 @@ func (r *ScheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
-			"name": schema.StringAttribute{Required: true},
+			"name":      schema.StringAttribute{Required: true},
+			"duty_role": schema.StringAttribute{Optional: true, Computed: true, Default: stringdefault.StaticString("primary"), Description: "Duty role inherited by schedule overrides. Defaults to primary."},
 			"timezone": schema.StringAttribute{
 				Optional: true,
 				Computed: true,
@@ -189,6 +191,7 @@ func (r *ScheduleResource) Create(ctx context.Context, req resource.CreateReques
 	body := map[string]any{
 		"name":                   plan.Name.ValueString(),
 		"timezone":               plan.Timezone.ValueString(),
+		"duty_role":              plan.DutyRole.ValueString(),
 		"enabled":                plan.Enabled.ValueBool(),
 		"notify_on_shift_change": plan.NotifyOnShiftChange.ValueBool(),
 		"shifts":                 shiftsFromPlan(ctx, plan.Shifts),
@@ -241,6 +244,7 @@ func (r *ScheduleResource) Update(ctx context.Context, req resource.UpdateReques
 	body := map[string]any{
 		"name":                   plan.Name.ValueString(),
 		"timezone":               plan.Timezone.ValueString(),
+		"duty_role":              plan.DutyRole.ValueString(),
 		"enabled":                plan.Enabled.ValueBool(),
 		"notify_on_shift_change": plan.NotifyOnShiftChange.ValueBool(),
 		"shifts":                 shiftsFromPlan(ctx, plan.Shifts),
@@ -329,6 +333,7 @@ func scheduleModelFromAPI(m map[string]any) scheduleModel {
 	return scheduleModel{
 		ID:                  types.StringValue(strFromMap(m, "id")),
 		Name:                types.StringValue(strFromMap(m, "name")),
+		DutyRole:            scheduleDutyRole(m),
 		Timezone:            types.StringValue(timezone),
 		TeamID:              teamID,
 		Enabled:             types.BoolValue(boolFromMap(m, "enabled", true)),
@@ -438,4 +443,12 @@ func keepEquivalentScheduleTimes(model *scheduleModel, prior scheduleModel) {
 	if list, diags := types.ListValue(types.ObjectType{AttrTypes: shiftAttrTypes}, shifts); !diags.HasError() {
 		model.Shifts = list
 	}
+}
+
+func scheduleDutyRole(m map[string]any) types.String {
+	role := strFromMap(m, "duty_role")
+	if role == "" {
+		role = "primary"
+	}
+	return types.StringValue(role)
 }

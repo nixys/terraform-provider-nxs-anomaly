@@ -15,7 +15,7 @@ var validStepKinds = []string{
 }
 
 var validIntegrationTypes = []string{
-	"webhook", "alertmanager", "pagerduty", "victorops", "grafana-alerting",
+	"webhook", "slack", "monium", "alertmanager", "pagerduty", "victorops", "grafana-alerting",
 }
 
 var validChatopsPlatforms = []string{"telegram", "slack", "mattermost"}
