@@ -154,3 +154,30 @@
 - Read through the final page when the API estimates a collection's total.
   Name and username lookups use server-side search on supported collections
   and still require exact matches.
+
+## 1.5.0
+
+- Manage a team's lead with `anomaly_team.teamlead_id` and read the assignment
+  through both team data sources. This requires the team lead API added after
+  nxs-anomaly 1.12.6. An omitted assignment follows the server.
+- Expose the stable finding code in `anomaly_readiness.checks` when supplied
+  by nxs-anomaly 1.12.6 or later.
+
+## 1.6.0
+
+- Set a schedule's `duty_role` and filter `NOTIFY_SCHEDULE` steps by role.
+  A step can use a `time_window` to switch between two schedules. Existing
+  steps without a role filter continue to accept any role.
+- Override the service coordinator with `coordinator_role` on integration
+  routes. Create incoming integrations of type `slack` and `monium`.
+- Manage a user's `max_id` as a string. Set it to an empty string to remove
+  the association, or omit it to follow the server.
+- Read the new fields through single and list data sources. These features
+  require nxs-anomaly 1.16.0 or later.
+
+- The on-call module in `examples/module` now requires provider 1.5.0 or later
+  within the 1.x series. Assign a team lead by user key or member ID and read
+  the resulting assignment through the `teamlead_id` output.
+- Module users accept Slack and Mattermost IDs and a locale. Omitting
+  `notification_targets` lets the API derive the user's targets.
+- ChatOps channels and webhook escalation steps accept outbound request headers.

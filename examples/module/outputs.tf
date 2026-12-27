@@ -13,6 +13,11 @@ output "team_id" {
   value       = local.team_id
 }
 
+output "teamlead_id" {
+  description = "ID of the assigned team lead, or null when the team or assignment is absent."
+  value       = one(compact(anomaly_team.this[*].teamlead_id))
+}
+
 output "schedule_ids" {
   description = "Map of schedule_key => schedule ID."
   value       = local.schedule_ids

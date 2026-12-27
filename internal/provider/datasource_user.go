@@ -29,6 +29,7 @@ func (d *UserDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 			"phone":         schema.StringAttribute{Computed: true},
 			"telegram_id":   schema.StringAttribute{Computed: true},
 			"slack_id":      schema.StringAttribute{Computed: true},
+			"max_id":        schema.StringAttribute{Computed: true},
 			"mattermost_id": schema.StringAttribute{Computed: true},
 			"timezone":      schema.StringAttribute{Computed: true},
 			"locale": schema.StringAttribute{

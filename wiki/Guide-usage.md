@@ -6,7 +6,7 @@ Use infrastructure as code to manage:
 - users and on-call teams,
 - on-call schedules with shifts and recurrence,
 - escalation chains with all supported step types,
-- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, and Grafana Alerting,
+- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, Grafana Alerting, Slack webhooks, and Monium,
 - ChatOps channels (Telegram, Slack, Mattermost),
 - schedule overrides and maintenance windows.
 
@@ -47,7 +47,7 @@ Use infrastructure as code to manage:
 |-----------|-------------------|
 | Terraform | 1.0 |
 | nxs-anomaly | A compatible API `/api/v1/` release; verify acceptance tests for the target service version |
-| Go (building from source) | 1.27.1 (see `go.mod`) |
+| Go (building from source) | 1.27.4 (see `go.mod`) |
 
 ---
 
@@ -62,7 +62,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.6"
     }
   }
 }
@@ -151,6 +151,7 @@ Manages a user in the alerting service.
 | `username` | | automatic | Login. Defaults to lowercase `name` with spaces replaced by `.` |
 | `email` | | `""` | Email address |
 | `phone` | | `""` | Phone number |
+| `max_id` | | API value | MAX account ID as a string. Set to `""` to clear. |
 | `telegram_id` | | `""` | Telegram chat ID |
 | `timezone` | | `UTC` | IANA timezone (`Europe/Moscow`, `Asia/Yekaterinburg`) |
 | `on_duty` | | `false` | Whether the user is currently on duty |
@@ -201,7 +202,16 @@ output "alice_id" {
 
 ### anomaly_team
 
-Manages an on-call team.
+When using the on-call module in `examples/module`, set `teamlead_key` to a
+member's key from `users`, or supply their ID through `teamlead_id`. Read the
+assignment from the module's `teamlead_id` output. The module requires Terraform
+1.3 or later and provider 1.5.0 or later within the 1.x series.
+
+Manages an on-call team. Provider 1.5.0 supports assigning a lead on servers
+that include nxs-anomaly commit `1bb9f80` (after 1.12.6). An administrator
+can set `teamlead_id` to a user in `member_ids`. Omit the attribute to follow
+the server assignment, or set it to `""` to revoke the grant. Both the single
+team lookup and the team list return `null` for teams without a lead.
 
 #### Attributes
 
@@ -209,6 +219,7 @@ Manages an on-call team.
 |---------|----------|----------|
 | `name` | ✓ | Team name |
 | `member_ids` | | IDs of users in the team |
+| `teamlead_id` | | ID of the member with team editor permissions |
 | `id` | computed | Resource ID |
 | `created_at` | computed | |
 | `updated_at` | computed | |
@@ -222,6 +233,7 @@ resource "anomaly_team" "ops" {
     anomaly_user.alice.id,
     anomaly_user.bob.id,
   ]
+  teamlead_id = anomaly_user.alice.id
 }
 ```
 
@@ -241,6 +253,7 @@ Manages an on-call schedule.
 | `enabled` | | `true` | Whether the schedule is enabled |
 | `notify_on_shift_change` | | `false` | Notify participants when the shift changes |
 | `rotation` | | — | Automatic participant rotation |
+| `duty_role` | | `primary` | Duty role inherited by overrides |
 | `shifts` | | `[]` | List of shifts |
 | `id` | computed | | |
 | `created_at` | computed | | |
@@ -350,7 +363,11 @@ Every step must contain `kind`. Other fields depend on the step kind. Use the up
 
 ---
 
-**NOTIFY_SCHEDULE** notifies the currently scheduled on-call user:
+**NOTIFY_SCHEDULE** notifies the currently scheduled on-call user.
+With provider 1.6.0 and nxs-anomaly 1.16.0 or later, set `duty_role` to
+filter by role or omit it to accept any role. An optional `time_window`
+selects `schedule_id` inside the window and `outside_schedule_id` outside it.
+The role filter applies to both schedules.
 
 ```hcl
 {
@@ -529,11 +546,12 @@ After creation, the provider stores the computed `key` in state. Use it to const
 | Attribute | Required | Default | Description |
 |---------|----------|---------|----------|
 | `name` | ✓ | — | Integration name |
-| `type` | | `webhook` | Type: `webhook`, `alertmanager`, `pagerduty`, `victorops`, `grafana-alerting` |
+| `type` | | `webhook` | Type: `webhook`, `alertmanager`, `pagerduty`, `victorops`, `grafana-alerting`, `slack`, `monium` |
 | `group_by` | | `[alertname, service]` | Alert fields used for grouping |
-| `routes` | | default route | Routing rules (see below) |
+| `routes` | | default route | Routing rules. Set `coordinator_role` on a route to override the service coordinator role. |
 | `notification_policy` | | system default | Notification batching policy |
 | `templates` | | `{}` | Go templates for delivery channels |
+| `grafana` | | — | Ordered dashboard rules encoded as JSON (see below) |
 | `pipeline` | | — | Alert parsing and enrichment pipeline (see below) |
 | `webhook_secret` | | — | HMAC secret for signature verification (`X-Hub-Signature-256`). Sensitive. |
 | `team_id` | | — | ID of the team that owns the integration |
@@ -546,6 +564,59 @@ After creation, the provider stores the computed `key` in state. Use it to const
 | `id` | computed | | |
 | `created_at` | computed | | |
 | `updated_at` | computed | | |
+
+#### Grafana links
+
+Dashboard links require provider 1.7.0 or later and nxs-anomaly server 1.19.0
+or later. Rules run in the order shown. Each required variable reads a label
+after pipeline processing. Only links from the configured Grafana installation
+are eligible. No Grafana credentials are required.
+
+```hcl
+resource "anomaly_integration" "pods" {
+  name    = "Pods"
+  grafana = jsonencode({
+    base_url = "https://grafana.example.org/grafana"
+    org_id   = 1
+    dashboards = [{
+      name          = "Kubernetes Pod"
+      match         = { alertname = "KubePodCrashLooping" }
+      dashboard_uid = "k8s-pods"
+      slug          = "kubernetes"
+      panel_id      = 12
+      variables     = { namespace = "namespace", pod = "pod", node = "instance" }
+      time_before   = "30m"
+      time_after    = "10m"
+    }]
+  })
+}
+```
+
+Omit `grafana` to preserve existing settings on update. Set
+`grafana = jsonencode(null)` to clear them. The `anomaly_integration` and
+`anomaly_integrations` data sources return the configuration as a JSON string.
+Use `jsondecode` when the value is non-null.
+
+##### Grafana catalog (EE)
+
+To share a dashboard across integrations, set this attribute on `anomaly_team`.
+
+```hcl
+grafana_catalog = jsonencode([{
+  id            = "cart"
+  name          = "Cart"
+  base_url      = "https://grafana.example"
+  org_id        = 1
+  dashboard_uid = "cart-ops"
+  slug          = "cart"
+  panel_id      = 4
+}])
+```
+
+In an integration owned by this team, use the same base URL and organization.
+In the dashboard rule, replace `dashboard_uid`, `slug` and `panel_id` with
+`catalog_id = "cart"`. The list replaces the entire catalog. Detach rules
+before deleting an entry. Set `grafana_catalog = jsonencode([])` to clear it.
 
 #### Routes
 
@@ -1107,7 +1178,10 @@ Computed: `timezone`, `segments`, `gaps`, `overlaps`, `warnings`,
 
 #### anomaly_readiness
 
-Reports whether this installation can notify anyone.
+Reports whether this installation can notify anyone. With nxs-anomaly 1.12.6
+or later, `checks[*].code` exposes stable finding codes for automation and
+localization. Use `detail` when a code is unknown or absent. Older servers
+return no code, which the provider represents as `null`.
 
 ```hcl
 data "anomaly_readiness" "check" {}
@@ -1205,7 +1279,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.6"
     }
   }
 }

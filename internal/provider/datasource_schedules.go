@@ -25,6 +25,7 @@ type schedulesDataSourceModel struct {
 var scheduleItemAttrTypes = map[string]attr.Type{
 	"id":                     types.StringType,
 	"name":                   types.StringType,
+	"duty_role":              types.StringType,
 	"timezone":               types.StringType,
 	"team_id":                types.StringType,
 	"enabled":                types.BoolType,
@@ -50,6 +51,7 @@ func (d *SchedulesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 					Attributes: map[string]schema.Attribute{
 						"id":                     schema.StringAttribute{Computed: true},
 						"name":                   schema.StringAttribute{Computed: true},
+						"duty_role":              schema.StringAttribute{Computed: true},
 						"timezone":               schema.StringAttribute{Computed: true},
 						"team_id":                schema.StringAttribute{Computed: true},
 						"enabled":                schema.BoolAttribute{Computed: true},
@@ -148,6 +150,7 @@ func scheduleItemFromAPIVal(m map[string]any) (types.Object, diag.Diagnostics) {
 	obj, diags := types.ObjectValue(scheduleItemAttrTypes, map[string]attr.Value{
 		"id":                     types.StringValue(strFromMap(m, "id")),
 		"name":                   types.StringValue(strFromMap(m, "name")),
+		"duty_role":              scheduleDutyRole(m),
 		"timezone":               types.StringValue(strFromMap(m, "timezone")),
 		"team_id":                teamID,
 		"enabled":                types.BoolValue(boolFromMap(m, "enabled", true)),

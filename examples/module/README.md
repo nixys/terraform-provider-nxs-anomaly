@@ -26,13 +26,14 @@ computed IDs around by hand:
 | Component | Version |
 |-----------|---------|
 | Terraform | >= 1.3 (requires `optional()` with default values) |
-| `nixys/nxs-anomaly` provider | >= 1.1.2, < 2.0.0 |
+| `nixys/nxs-anomaly` provider | >= 1.5.0, < 2.0.0 |
 
-> **Provider 1.1.2 or newer is required.** Earlier releases fail apply with
-> "Provider produced inconsistent result" for a heartbeat the API normalises
-> (`grace_seconds = 0` or `interval_seconds` below 60), then replace the integration
-> with a new routing key on every later apply. 1.1.1 also stopped forcing
-> `anomaly_user.on_duty` to `false`. See the [provider changelog](../../CHANGELOG.md).
+Assigning a lead requires an administrator and a server with the team lead
+API introduced after nxs-anomaly 1.12.6. Omit both lead inputs to preserve the
+assignment for a current member. Set `teamlead_id = ""` to revoke it.
+To assign an existing user from outside the module, include their ID in
+`team_extra_member_ids` and pass the same ID as `teamlead_id`.
+Read the resulting assignment from `module.oncall.teamlead_id`.
 
 > **Provider name.** The provider's local name is `anomaly`; resources are named
 > `anomaly_user`, `anomaly_team`, and so on. In the Terraform Registry the provider
@@ -48,7 +49,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.5"
     }
   }
 }
@@ -83,7 +84,8 @@ module "oncall" {
     }
   }
 
-  team_name = "Ops Team"
+  team_name    = "Ops Team"
+  teamlead_key = "alice"
 
   schedules = {
     ops_weekly = {
@@ -219,6 +221,8 @@ in the root configuration if you need a post-`apply` check.
 |----------|------|---------|-------------|
 | `users` | `map(object)` | `{}` | Users; map key = `user_key`. |
 | `team_name` | `string` | `null` | Team name. `null` — no team is created. |
+| `teamlead_key` | `string` | `null` | Key of a module user included in the team. |
+| `teamlead_id` | `string` | `null` | Direct member ID. Mutually exclusive with `teamlead_key`. |
 | `team_member_keys` | `list(string)` | `null` | User keys in the team. `null` — all module users. |
 | `team_extra_member_ids` | `list(string)` | `[]` | IDs of external users to add to the team. |
 | `schedules` | `map(object)` | `{}` | Schedules; map key = `schedule_key`. |
@@ -227,6 +231,12 @@ in the root configuration if you need a post-`apply` check.
 | `integrations` | `map(object)` | `{}` | Alert ingestion integrations. |
 | `chatops_channels` | `map(object)` | `{}` | ChatOps channels. |
 | `maintenance_windows` | `map(object)` | `{}` | Maintenance windows; silence alerts from the listed integrations during work. |
+
+User objects accept `slack_id`, `mattermost_id`, and `locale`. Omit
+`notification_targets` to use the targets the API derives for the user.
+ChatOps channels and
+`TRIGGER_WEBHOOK` steps accept a `headers` map, for example
+`{ "X-Api-Key" = "env:ONCALL_WEBHOOK_KEY" }`.
 
 The exact shape of nested objects and allowed field values are in
 [`variables.tf`](variables.tf) and the
@@ -241,6 +251,7 @@ The exact shape of nested objects and allowed field values are in
 | `user_ids` | Map of `user_key => ID`. |
 | `users` | Full objects of the created users. |
 | `team_id` | Team ID (`null` if no team was created). |
+| `teamlead_id` | Assigned lead ID, or `null` if no lead or team exists. |
 | `schedule_ids` | Map of `schedule_key => ID`. |
 | `schedule_override_ids` | Map of override key => ID. |
 | `escalation_chain_ids` | Map of `escalation_chain_key => ID`. |
@@ -263,4 +274,31 @@ variables.tf    — input variables
 main.tf         — locals (key resolution) + resources
 outputs.tf      — outputs
 examples/basic  — complete working example
+```
+
+## Grafana
+
+Grafana support requires provider version 1.7.0 or later and nxs-anomaly server
+version 1.19.0 or later. If the provider release is unavailable, install a local
+build through a filesystem mirror.
+
+The provider preserves the order of dashboard rules. Omit `grafana` to keep the
+existing settings or set `grafana = jsonencode(null)` to clear them.
+
+```hcl
+integrations = {
+  pods = {
+    name   = "Pods"
+    routes = []
+    grafana = jsonencode({
+      base_url = "https://grafana.example.org/grafana"
+      org_id = 1
+      dashboards = [{
+        name = "Kubernetes Pod", dashboard_uid = "k8s-pods", slug = "kubernetes", panel_id = 12
+        match = { alertname = "KubePodCrashLooping" }
+        variables = { namespace = "namespace", pod = "pod", node = "instance" }
+      }]
+    })
+  }
+}
 ```

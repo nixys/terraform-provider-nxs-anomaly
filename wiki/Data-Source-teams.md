@@ -30,4 +30,5 @@ Read-Only:
 - `id` (String)
 - `member_ids` (List of String)
 - `name` (String)
+- `teamlead_id` (String) ID of the team lead, or null when unassigned.
 - `updated_at` (String)

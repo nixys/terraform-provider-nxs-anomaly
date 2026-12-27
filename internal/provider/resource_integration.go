@@ -44,6 +44,7 @@ type integrationModel struct {
 	WebhookSecret      types.String `tfsdk:"webhook_secret"`
 	TeamID             types.String `tfsdk:"team_id"`
 	KafkaTopic         types.String `tfsdk:"kafka_topic"`
+	Grafana            types.String `tfsdk:"grafana"`
 	Pipeline           types.String `tfsdk:"pipeline"`
 	ProvisionedBy      types.String `tfsdk:"provisioned_by"`
 	Heartbeat          types.Object `tfsdk:"heartbeat"`
@@ -60,6 +61,7 @@ var routeAttrTypes = map[string]attr.Type{
 	"is_default":          types.BoolType,
 	"labels":              types.MapType{ElemType: types.StringType},
 	"pattern":             types.StringType, // regex pattern
+	"coordinator_role":    types.StringType,
 	"escalation_chain_id": types.StringType,
 }
 
@@ -108,7 +110,7 @@ func (r *IntegrationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Optional:    true,
 				Computed:    true,
 				Default:     stringdefault.StaticString("webhook"),
-				Description: "Integration type: webhook, alertmanager, pagerduty, victorops, grafana-alerting.",
+				Description: "Supported integration types include webhook, slack, monium, alertmanager, pagerduty, victorops and grafana-alerting.",
 				Validators:  []validator.String{stringvalidator.OneOf(validIntegrationTypes...)},
 			},
 			"source_type": schema.StringAttribute{Optional: true, Computed: true},
@@ -151,6 +153,7 @@ func (r *IntegrationResource) Schema(_ context.Context, _ resource.SchemaRequest
 							Computed:    true,
 							Description: "Regex pattern applied to the JSON payload (match_type=regex).",
 						},
+						"coordinator_role": schema.StringAttribute{Description: "Override the service coordinator duty role for this route.", Optional: true, Computed: true, Default: stringdefault.StaticString("")},
 						"escalation_chain_id": schema.StringAttribute{
 							Optional:    true,
 							Computed:    true,
@@ -184,6 +187,7 @@ func (r *IntegrationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				ElementType: types.StringType,
 				Description: "Go template strings keyed by channel name (telegram, email, webhook, sms, phone; \"default\" covers the rest) used for notification rendering. Variables: title, severity, reason, group_id, status, user_name, user_username, labels (all of the alert's labels as \"k=v, k=v\"), and label_<name> for each one — so {{ .label_pod }} and {{ .label_namespace }} name the pod and namespace. Characters a template identifier cannot hold become underscores, so kubernetes.io/name is label_kubernetes_io_name. E.g. \"*[{{ .severity }}]* {{ .title }} ({{ .label_namespace }})\"; CamelCase aliases such as {{ .Severity }} also resolve. Removing the attribute keeps the value already stored; set templates = {} to clear them and fall back to the built-in format.",
 			},
+			"grafana": schema.StringAttribute{Optional: true, Validators: []validator.String{grafanaJSON{}}, Computed: true, Description: "Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear."},
 			"pipeline": schema.StringAttribute{
 				Optional:   true,
 				Computed:   true,
@@ -276,6 +280,7 @@ func (r *IntegrationResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	model := integrationModelFromAPI(result)
+	model.Grafana = keepEquivalentJSON(model.Grafana, plan.Grafana)
 	model.Heartbeat = keepEquivalentHeartbeat(model.Heartbeat, plan.Heartbeat)
 	if !plan.WebhookSecret.IsNull() && !plan.WebhookSecret.IsUnknown() {
 		model.WebhookSecret = plan.WebhookSecret
@@ -299,6 +304,7 @@ func (r *IntegrationResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 	model := integrationModelFromAPI(result)
+	model.Grafana = keepEquivalentJSON(model.Grafana, state.Grafana)
 	model.Heartbeat = keepEquivalentHeartbeat(model.Heartbeat, state.Heartbeat)
 	if !state.WebhookSecret.IsNull() {
 		model.WebhookSecret = state.WebhookSecret
@@ -313,12 +319,22 @@ func (r *IntegrationResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	body := integrationBody(ctx, plan)
+	// The API generates new route IDs whenever the routes field is present.
+	var previous integrationModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &previous)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if plan.Routes.Equal(previous.Routes) {
+		delete(body, "routes")
+	}
 	result, err := r.client.put(ctx, "/api/v1/integrations/"+plan.ID.ValueString(), body)
 	if err != nil {
 		resp.Diagnostics.AddError("update integration failed", err.Error())
 		return
 	}
 	model := integrationModelFromAPI(result)
+	model.Grafana = keepEquivalentJSON(model.Grafana, plan.Grafana)
 	model.Heartbeat = keepEquivalentHeartbeat(model.Heartbeat, plan.Heartbeat)
 	if !plan.WebhookSecret.IsNull() && !plan.WebhookSecret.IsUnknown() {
 		model.WebhookSecret = plan.WebhookSecret
@@ -358,6 +374,7 @@ func integrationBody(ctx context.Context, plan integrationModel) map[string]any 
 	if !plan.NotificationPolicy.IsNull() && !plan.NotificationPolicy.IsUnknown() {
 		body["notification_policy"] = notificationPolicyFromPlan(ctx, plan.NotificationPolicy)
 	}
+	grafanaWrite(body, "grafana", plan.Grafana)
 	if !plan.Pipeline.IsNull() && !plan.Pipeline.IsUnknown() {
 		// Shape already checked at plan time by jsonArrayValidator, so a decode
 		// failure here is impossible rather than merely unlikely.
@@ -421,6 +438,7 @@ func routesFromPlan(ctx context.Context, list types.List) []any {
 		if id := attrStr(a, "id"); id != "" {
 			route["id"] = id
 		}
+		setIfNonEmpty(route, a, "coordinator_role")
 		if v := attrStr(a, "escalation_chain_id"); v != "" {
 			route["escalation_chain_id"] = v
 		}
@@ -497,6 +515,7 @@ func integrationModelFromAPI(m map[string]any) integrationModel {
 			"is_default":          types.BoolValue(boolFromMap(r, "is_default", false)),
 			"labels":              labelsObj,
 			"pattern":             types.StringValue(strFromMap(r, "pattern")),
+			"coordinator_role":    types.StringValue(strFromMap(r, "coordinator_role")),
 			"escalation_chain_id": types.StringValue(strFromMap(r, "escalation_chain_id")),
 		})
 		routeVals = append(routeVals, rObj)
@@ -563,6 +582,7 @@ func integrationModelFromAPI(m map[string]any) integrationModel {
 		Routes:             routeList,
 		NotificationPolicy: policyObj,
 		Templates:          templatesMap,
+		Grafana:            grafanaRead(m["grafana"]),
 		Pipeline:           encodePipeline(m["pipeline"]),
 		ProvisionedBy:      nullableString(strFromMap(m, "provisioned_by")),
 		WebhookSecret:      types.StringNull(),

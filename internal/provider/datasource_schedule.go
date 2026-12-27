@@ -18,6 +18,7 @@ func NewScheduleDataSource() datasource.DataSource { return &ScheduleDataSource{
 type scheduleDataSourceModel struct {
 	ID                  types.String `tfsdk:"id"`
 	Name                types.String `tfsdk:"name"`
+	DutyRole            types.String `tfsdk:"duty_role"`
 	Timezone            types.String `tfsdk:"timezone"`
 	TeamID              types.String `tfsdk:"team_id"`
 	Enabled             types.Bool   `tfsdk:"enabled"`
@@ -38,6 +39,7 @@ func (d *ScheduleDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 		Attributes: map[string]schema.Attribute{
 			"id":                     schema.StringAttribute{Optional: true, Computed: true, Description: "Object ID to look up. Supply either id or the name/username lookup attribute."},
 			"name":                   schema.StringAttribute{Optional: true, Computed: true},
+			"duty_role":              schema.StringAttribute{Computed: true},
 			"timezone":               schema.StringAttribute{Computed: true},
 			"team_id":                schema.StringAttribute{Computed: true},
 			"enabled":                schema.BoolAttribute{Computed: true},
@@ -117,6 +119,7 @@ func (d *ScheduleDataSource) Read(ctx context.Context, req datasource.ReadReques
 	resp.Diagnostics.Append(resp.State.Set(ctx, &scheduleDataSourceModel{
 		ID:                  model.ID,
 		Name:                model.Name,
+		DutyRole:            model.DutyRole,
 		Timezone:            model.Timezone,
 		TeamID:              model.TeamID,
 		Enabled:             model.Enabled,

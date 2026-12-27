@@ -62,6 +62,7 @@ Optional:
 - `body_template` (String) Go template for the issue body (CREATE_ISSUE).
 - `cooldown_minutes` (Number) Minimum minutes between repeats (REPEAT).
 - `delay_minutes` (Number) Delay in minutes before the next step (WAIT).
+- `duty_role` (String) Required duty role for NOTIFY_SCHEDULE. Leave empty to accept any role.
 - `fallback_to_all` (Boolean) Notify all team members if no one is on duty (NOTIFY_DUTY_USERS).
 - `from_position` (Number) Step position (0-based) to jump back to (REPEAT).
 - `headers` (Map of String, Sensitive) TRIGGER_WEBHOOK only. Headers sent with every outbound post, retries included — typically `Authorization` or `X-Api-Key` for a gateway that authenticates its callers. Values may be `env:VARIABLE` references resolved by nxs-anomaly at send time (the production profile refuses inline values). Names are written in canonical form (`X-Api-Key`, not `x-api-key`), as the API stores them. `Host`, `Content-Length`, `Content-Type`, `Transfer-Encoding` and `Connection` cannot be set. Requires nxs-anomaly 1.7.0 or newer.
@@ -71,6 +72,7 @@ Optional:
 - `schedule_id` (String) Schedule ID (NOTIFY_SCHEDULE).
 - `subject_template` (String) Go template for the issue subject (CREATE_ISSUE).
 - `team_id` (String) Team ID (NOTIFY_TEAM, NOTIFY_DUTY_USERS).
+- `time_window` (Attributes) Select the primary schedule inside this window and outside_schedule_id otherwise. Both schedules use the same duty role filter. (see [below for nested schema](#nestedatt--steps--time_window))
 - `token` (String, Sensitive) API token for the issue tracker (CREATE_ISSUE).
 - `token_env` (String) Environment variable name holding the token (CREATE_ISSUE).
 - `tracker_type` (String) Issue tracker type, e.g. redmine (CREATE_ISSUE).
@@ -78,6 +80,17 @@ Optional:
 - `user_id` (String) User ID for emergency notification (NOTIFY_EMERGENCY).
 - `user_ids` (List of String) User IDs to notify (NOTIFY_USER).
 - `webhook_url` (String) Webhook URL (TRIGGER_WEBHOOK).
+
+<a id="nestedatt--steps--time_window"></a>
+### Nested Schema for `steps.time_window`
+
+Required:
+
+- `days` (Set of String) Lowercase three-letter weekdays. Use an empty set for every day.
+- `end` (String)
+- `outside_schedule_id` (String)
+- `start` (String)
+- `timezone` (String)
 
 ## Import
 

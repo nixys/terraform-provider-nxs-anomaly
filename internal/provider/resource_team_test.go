@@ -64,3 +64,44 @@ resource "anomaly_team" "with_members" {
 		},
 	})
 }
+
+func TestAccTeamResource_teamlead(t *testing.T) {
+	testAccPreCheck(t)
+	const team = "anomaly_team.test"
+	config := func(assignment string) string {
+		return providerConfig() + `
+resource "anomaly_user" "alice" { name = "Terraform Lead Alice" }
+resource "anomaly_user" "bob" { name = "Terraform Lead Bob" }
+resource "anomaly_team" "test" {
+  name = "Terraform Lead Team"
+  member_ids = [anomaly_user.alice.id, anomaly_user.bob.id]
+  ` + assignment + `
+}
+data "anomaly_team" "single" { id = anomaly_team.test.id }
+data "anomaly_teams" "all" { depends_on = [anomaly_team.test] }
+output "listed_matches_single" {
+  value = one([for team in data.anomaly_teams.all.teams : team.teamlead_id if team.id == anomaly_team.test.id]) == data.anomaly_team.single.teamlead_id
+}
+`
+	}
+	assigned := func(user string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttrPair(team, "teamlead_id", user, "id"),
+			resource.TestCheckResourceAttrPair("data.anomaly_team.single", "teamlead_id", user, "id"),
+			resource.TestCheckOutput("listed_matches_single", "true"),
+		)
+	}
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{Config: config("teamlead_id = anomaly_user.alice.id"), Check: assigned("anomaly_user.alice")},
+			{ResourceName: team, ImportState: true, ImportStateVerify: true},
+			{Config: config("teamlead_id = anomaly_user.bob.id"), Check: assigned("anomaly_user.bob")},
+			{Config: config(""), Check: assigned("anomaly_user.bob")},
+			{Config: config(`teamlead_id = ""`), Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(team, "teamlead_id", ""),
+				resource.TestCheckNoResourceAttr("data.anomaly_team.single", "teamlead_id"),
+			)},
+		},
+	})
+}

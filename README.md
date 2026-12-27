@@ -12,7 +12,7 @@ Use infrastructure as code to manage:
 - users and on-call teams,
 - on-call schedules with shifts and recurrence,
 - escalation chains with all supported step types,
-- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, and Grafana Alerting,
+- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, Grafana Alerting, Slack webhooks, and Monium,
 - ChatOps channels (Telegram, Slack, Mattermost),
 - schedule overrides and maintenance windows.
 
@@ -23,13 +23,13 @@ Use infrastructure as code to manage:
 - [Provider reference](docs/index.md): generated schemas for every resource and data source.
 - [Usage guide](docs/guides/usage.md): configuration, imports, and operational examples.
 - [Complete configuration](examples/complete/main.tf).
-- [Sample module](examples/module/README.md): reusable on-call module wrapping every resource.
+- Manage all eight resources through the [reusable on-call module](examples/module/README.md). It requires Terraform 1.3 or later and provider 1.5.x or a later 1.x release.
 - [Wiki](wiki/Home.md).
 - [Contributing](CONTRIBUTING.md) and [release procedure](RELEASING.md).
 
 The provider is published in the [Terraform Registry](https://registry.terraform.io/providers/nixys/nxs-anomaly/latest)
 as `nixys/nxs-anomaly`, with signed releases. The examples require the `1.x` release
-line (`~> 1.1`); see the [changelog](CHANGELOG.md) for what changed between releases.
+line (`~> 1.6`); see the [changelog](CHANGELOG.md) for what changed between releases.
 Resource and data-source schemas in `docs/` are the authoritative attribute reference.
 
 ## Contents
@@ -67,7 +67,7 @@ Resource and data-source schemas in `docs/` are the authoritative attribute refe
 |-----------|-------------------|
 | Terraform | 1.0 |
 | nxs-anomaly | A compatible API `/api/v1/` release; verify acceptance tests for the target service version |
-| Go (building from source) | 1.27.1 (see `go.mod`) |
+| Go (building from source) | 1.27.4 (see `go.mod`) |
 
 ---
 
@@ -82,7 +82,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.6"
     }
   }
 }
@@ -171,6 +171,7 @@ Manages a user in the alerting service.
 | `username` | | automatic | Login. Defaults to lowercase `name` with spaces replaced by `.` |
 | `email` | | `""` | Email address |
 | `phone` | | `""` | Phone number |
+| `max_id` | | API value | MAX account ID as a string. Set to `""` to clear. |
 | `telegram_id` | | `""` | Telegram chat ID |
 | `slack_id` | | API value | Slack account ID for ChatOps actions |
 | `mattermost_id` | | API value | Mattermost account ID for ChatOps actions |
@@ -223,7 +224,11 @@ output "alice_id" {
 
 ### anomaly_team
 
-Manages an on-call team.
+Manages an on-call team. Provider 1.5.0 supports assigning a lead on servers
+that include nxs-anomaly commit `1bb9f80` (after 1.12.6). An administrator
+can set `teamlead_id` to a user in `member_ids`. Omit the attribute to follow
+the server assignment, or set it to `""` to revoke the grant. Both the single
+team lookup and the team list return `null` for teams without a lead.
 
 #### Attributes
 
@@ -231,6 +236,7 @@ Manages an on-call team.
 |---------|----------|----------|
 | `name` | ✓ | Team name |
 | `member_ids` | | IDs of users in the team |
+| `teamlead_id` | | ID of the member with team editor permissions |
 | `id` | computed | Resource ID |
 | `created_at` | computed | |
 | `updated_at` | computed | |
@@ -244,6 +250,7 @@ resource "anomaly_team" "ops" {
     anomaly_user.alice.id,
     anomaly_user.bob.id,
   ]
+  teamlead_id = anomaly_user.alice.id
 }
 ```
 
@@ -263,6 +270,7 @@ Manages an on-call schedule.
 | `enabled` | | `true` | Whether the schedule is enabled |
 | `notify_on_shift_change` | | `false` | Notify participants when the shift changes |
 | `rotation` | | — | Automatic participant rotation |
+| `duty_role` | | `primary` | Duty role inherited by overrides |
 | `shifts` | | `[]` | List of shifts |
 | `id` | computed | | |
 | `created_at` | computed | | |
@@ -372,7 +380,11 @@ Every step must contain `kind`. Other fields depend on the step kind. Use the up
 
 ---
 
-**NOTIFY_SCHEDULE** notifies the currently scheduled on-call user:
+**NOTIFY_SCHEDULE** notifies the currently scheduled on-call user.
+With provider 1.6.0 and nxs-anomaly 1.16.0 or later, set `duty_role` to
+filter by role or omit it to accept any role. An optional `time_window`
+selects `schedule_id` inside the window and `outside_schedule_id` outside it.
+The role filter applies to both schedules.
 
 ```hcl
 {
@@ -551,9 +563,9 @@ After creation, the provider stores the computed `key` in state. Use it to const
 | Attribute | Required | Default | Description |
 |---------|----------|---------|----------|
 | `name` | ✓ | — | Integration name |
-| `type` | | `webhook` | Type: `webhook`, `alertmanager`, `pagerduty`, `victorops`, `grafana-alerting` |
+| `type` | | `webhook` | Type: `webhook`, `alertmanager`, `pagerduty`, `victorops`, `grafana-alerting`, `slack`, `monium` |
 | `group_by` | | `[alertname, service]` | Alert fields used for grouping |
-| `routes` | | default route | Routing rules (see below) |
+| `routes` | | default route | Routing rules. Set `coordinator_role` on a route to override the service coordinator role. |
 | `notification_policy` | | system default | Notification batching policy |
 | `templates` | | `{}` | Go templates for delivery channels |
 | `pipeline` | | — | Alert parsing and enrichment pipeline (see below) |
@@ -879,7 +891,7 @@ output "alice_priority" {
 }
 ```
 
-Returned fields include `id`, `name`, `username`, `email`, `phone`, `telegram_id`, `slack_id`, `mattermost_id`, `timezone`, `locale`, `provisioned_by`, `on_duty`, `priority`, `role`, `notification_targets`, `notification_policies`, `created_at`, and `updated_at`.
+Returned fields include `id`, `name`, `username`, `email`, `phone`, `telegram_id`, `slack_id`, `mattermost_id`, `max_id`, `timezone`, `locale`, `provisioned_by`, `on_duty`, `priority`, `role`, `notification_targets`, `notification_policies`, `created_at`, and `updated_at`.
 
 ---
 
@@ -1129,7 +1141,10 @@ Computed: `timezone`, `segments`, `gaps`, `overlaps`, `warnings`,
 
 #### anomaly_readiness
 
-Reports whether this installation can notify anyone.
+Reports whether this installation can notify anyone. With nxs-anomaly 1.12.6
+or later, `checks[*].code` exposes stable finding codes for automation and
+localization. Use `detail` when a code is unknown or absent. Older servers
+return no code, which the provider represents as `null`.
 
 ```hcl
 data "anomaly_readiness" "check" {}
@@ -1191,7 +1206,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.6"
     }
   }
 }

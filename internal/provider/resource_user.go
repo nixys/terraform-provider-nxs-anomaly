@@ -38,6 +38,7 @@ type userModel struct {
 	Phone                types.String `tfsdk:"phone"`
 	TelegramID           types.String `tfsdk:"telegram_id"`
 	SlackID              types.String `tfsdk:"slack_id"`
+	MaxID                types.String `tfsdk:"max_id"`
 	MattermostID         types.String `tfsdk:"mattermost_id"`
 	Timezone             types.String `tfsdk:"timezone"`
 	Locale               types.String `tfsdk:"locale"`
@@ -102,6 +103,7 @@ func (r *UserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 				Default:  stringdefault.StaticString(""),
 			},
 			"slack_id":      schema.StringAttribute{Optional: true, Computed: true, Description: "Slack account ID for ChatOps actions. Set an empty string to clear it."},
+			"max_id":        schema.StringAttribute{Optional: true, Computed: true, Description: "MAX account ID for ChatOps actions. Set an empty string to clear it."},
 			"mattermost_id": schema.StringAttribute{Optional: true, Computed: true, Description: "Mattermost account ID for ChatOps actions. Set an empty string to clear it."},
 			"timezone": schema.StringAttribute{
 				Optional:    true,
@@ -158,7 +160,7 @@ func (r *UserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 					Attributes: map[string]schema.Attribute{
 						"channel": schema.StringAttribute{
 							Required:    true,
-							Description: "Channel type (webhook, telegram, email, sms, phone).",
+							Description: "Delivery channel. Use max with an empty target to deliver to the linked MAX account.",
 						},
 						"target": schema.StringAttribute{
 							Required:    true,
@@ -286,6 +288,7 @@ func userModelFromAPI(ctx context.Context, m map[string]any) userModel {
 		Phone:                types.StringValue(strFromMap(m, "phone")),
 		TelegramID:           types.StringValue(strFromMap(m, "telegram_id")),
 		SlackID:              types.StringValue(strFromMap(m, "slack_id")),
+		MaxID:                types.StringValue(strFromMap(m, "max_id")),
 		MattermostID:         types.StringValue(strFromMap(m, "mattermost_id")),
 		Timezone:             types.StringValue(strFromMap(m, "timezone")),
 		Locale:               types.StringValue(strFromMap(m, "locale")),
@@ -330,6 +333,9 @@ func userBody(plan userModel) map[string]any {
 	}
 	if !plan.SlackID.IsNull() && !plan.SlackID.IsUnknown() {
 		body["slack_id"] = plan.SlackID.ValueString()
+	}
+	if !plan.MaxID.IsNull() && !plan.MaxID.IsUnknown() {
+		body["max_id"] = plan.MaxID.ValueString()
 	}
 	if !plan.MattermostID.IsNull() && !plan.MattermostID.IsUnknown() {
 		body["mattermost_id"] = plan.MattermostID.ValueString()

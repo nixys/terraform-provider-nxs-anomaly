@@ -9,19 +9,22 @@ variable "users" {
     value holds the `anomaly_user` resource attributes.
   EOT
   type = map(object({
-    name        = string
-    username    = optional(string)
-    email       = optional(string)
-    phone       = optional(string)
-    telegram_id = optional(string)
-    timezone    = optional(string)
-    on_duty     = optional(bool)
-    priority    = optional(string)
-    role        = optional(string)
+    name          = string
+    username      = optional(string)
+    email         = optional(string)
+    phone         = optional(string)
+    telegram_id   = optional(string)
+    slack_id      = optional(string)
+    mattermost_id = optional(string)
+    locale        = optional(string)
+    timezone      = optional(string)
+    on_duty       = optional(bool)
+    priority      = optional(string)
+    role          = optional(string)
     notification_targets = optional(list(object({
       channel = string
       target  = string
-    })), [])
+    })))
     notification_policies = optional(object({
       default = optional(list(object({
         channel      = string
@@ -44,6 +47,18 @@ variable "users" {
 
 variable "team_name" {
   description = "On-call team name. When null, no team is created."
+  type        = string
+  default     = null
+}
+
+variable "teamlead_key" {
+  description = "Key of a module user who belongs to the team and should lead it."
+  type        = string
+  default     = null
+}
+
+variable "teamlead_id" {
+  description = "ID of a team member to assign directly. Use an empty string to revoke the assignment. Omit both lead inputs to follow the server."
   type        = string
   default     = null
 }
@@ -159,6 +174,7 @@ variable "escalation_chains" {
       fallback_to_all = optional(bool)
 
       # TRIGGER_WEBHOOK
+      headers     = optional(map(string))
       webhook_url = optional(string)
 
       # CREATE_ISSUE
@@ -214,6 +230,7 @@ variable "integrations" {
     kafka_topic    = optional(string)
     templates      = optional(map(string), {})
     pipeline       = optional(string)
+    grafana        = optional(string)
 
     # Source silence detection: raise SourceSilent when the source stops sending
     # alerts. The check is opt-in — without the block the field is not sent, and
@@ -278,6 +295,7 @@ variable "chatops_channels" {
     commands_enabled      = optional(bool)
     notifications_enabled = optional(bool)
     webhook_url           = optional(string)
+    headers               = optional(map(string))
     external_id           = optional(string)
   }))
   default = {}
@@ -317,4 +335,10 @@ variable "maintenance_windows" {
     ])
     error_message = "Every maintenance window must name at least one integration: integration_keys or integration_ids."
   }
+}
+
+variable "grafana_catalog" {
+  type        = string
+  default     = null
+  description = "EE team dashboard catalog via jsonencode. Omit to keep existing entries."
 }

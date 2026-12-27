@@ -4,7 +4,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.1"
+      version = "~> 1.5"
     }
   }
 }
@@ -63,7 +63,8 @@ module "oncall" {
   }
 
   # ── Team (all module users) ─────────────────────────────────────────────────
-  team_name = "Ops Team"
+  team_name    = "Ops Team"
+  teamlead_key = "alice"
 
   # ── Schedule ────────────────────────────────────────────────────────────────
   schedules = {

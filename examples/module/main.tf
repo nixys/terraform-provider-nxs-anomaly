@@ -41,6 +41,7 @@ locals {
           allow_uncovered  = s.allow_uncovered
           team_id          = s.team ? local.team_id : s.team_id
           fallback_to_all  = s.fallback_to_all
+          headers          = s.headers
           webhook_url      = s.webhook_url
           tracker_type     = s.tracker_type
           url              = s.url
@@ -70,6 +71,9 @@ resource "anomaly_user" "this" {
   email                 = each.value.email
   phone                 = each.value.phone
   telegram_id           = each.value.telegram_id
+  slack_id              = each.value.slack_id
+  mattermost_id         = each.value.mattermost_id
+  locale                = each.value.locale
   timezone              = each.value.timezone
   on_duty               = each.value.on_duty
   priority              = each.value.priority
@@ -85,8 +89,25 @@ resource "anomaly_user" "this" {
 resource "anomaly_team" "this" {
   count = var.team_name == null ? 0 : 1
 
-  name       = var.team_name
-  member_ids = local.team_member_ids
+  name            = var.team_name
+  grafana_catalog = var.grafana_catalog
+  member_ids      = local.team_member_ids
+  teamlead_id     = var.teamlead_key == null ? var.teamlead_id : local.user_ids[var.teamlead_key]
+
+  lifecycle {
+    precondition {
+      condition     = var.teamlead_key == null || var.teamlead_id == null
+      error_message = "Set only one of teamlead_key and teamlead_id."
+    }
+    precondition {
+      condition     = var.teamlead_key == null ? true : contains(coalesce(var.team_member_keys, keys(var.users)), var.teamlead_key)
+      error_message = "teamlead_key must identify a module user included in the team."
+    }
+    precondition {
+      condition     = var.teamlead_id == null || var.teamlead_id == "" ? true : contains(local.team_member_ids, var.teamlead_id)
+      error_message = "teamlead_id must identify a member of the team."
+    }
+  }
 }
 
 ###############################################################################
@@ -164,6 +185,7 @@ resource "anomaly_integration" "this" {
   kafka_topic    = each.value.kafka_topic
   templates      = each.value.templates
   pipeline       = each.value.pipeline
+  grafana        = each.value.grafana
   heartbeat      = each.value.heartbeat
 
   routes = [
@@ -212,6 +234,7 @@ resource "anomaly_chatops_channel" "this" {
   commands_enabled      = each.value.commands_enabled
   notifications_enabled = each.value.notifications_enabled
   webhook_url           = each.value.webhook_url
+  headers               = each.value.headers
   external_id           = each.value.external_id
 }
 

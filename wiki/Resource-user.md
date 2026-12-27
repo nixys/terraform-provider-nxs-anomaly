@@ -36,6 +36,7 @@ resource "anomaly_user" "alice" {
 - `email` (String)
 - `locale` (String) UI language for this person. Empty means the UI follows their browser.
 - `mattermost_id` (String) Mattermost account ID for ChatOps actions. Set an empty string to clear it.
+- `max_id` (String) MAX account ID for ChatOps actions. Set an empty string to clear it.
 - `notification_policies` (Attributes) Personal notification policies for default and important alerts. (see [below for nested schema](#nestedatt--notification_policies))
 - `notification_targets` (Attributes List) List of notification targets for this user. (see [below for nested schema](#nestedatt--notification_targets))
 - `on_duty` (Boolean) Manual on-duty flag. Leave unset to let responders toggle it through the API or UI.
@@ -94,7 +95,7 @@ Optional:
 
 Required:
 
-- `channel` (String) Channel type (webhook, telegram, email, sms, phone).
+- `channel` (String) Delivery channel. Use max with an empty target to deliver to the linked MAX account.
 - `target` (String) Channel-specific target address (URL, chat ID, email, phone number).
 
 ## Import

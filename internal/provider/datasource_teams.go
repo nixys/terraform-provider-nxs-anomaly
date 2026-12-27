@@ -23,11 +23,12 @@ type teamsDataSourceModel struct {
 }
 
 var teamItemAttrTypes = map[string]attr.Type{
-	"id":         types.StringType,
-	"name":       types.StringType,
-	"member_ids": types.ListType{ElemType: types.StringType},
-	"created_at": types.StringType,
-	"updated_at": types.StringType,
+	"id":          types.StringType,
+	"name":        types.StringType,
+	"teamlead_id": types.StringType,
+	"member_ids":  types.ListType{ElemType: types.StringType},
+	"created_at":  types.StringType,
+	"updated_at":  types.StringType,
 }
 
 func (d *TeamsDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -47,8 +48,9 @@ func (d *TeamsDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, 
 				Description: "List of all teams.",
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"id":   schema.StringAttribute{Computed: true},
-						"name": schema.StringAttribute{Computed: true},
+						"id":          schema.StringAttribute{Computed: true},
+						"name":        schema.StringAttribute{Computed: true},
+						"teamlead_id": schema.StringAttribute{Computed: true, Description: "ID of the team lead, or null when unassigned."},
 						"member_ids": schema.ListAttribute{
 							Computed:    true,
 							ElementType: types.StringType,
@@ -108,10 +110,11 @@ func teamItemFromAPIVal(m map[string]any) (types.Object, diag.Diagnostics) {
 	memberList := stringSliceToList(memberIDs)
 
 	return types.ObjectValue(teamItemAttrTypes, map[string]attr.Value{
-		"id":         types.StringValue(strFromMap(m, "id")),
-		"name":       types.StringValue(strFromMap(m, "name")),
-		"member_ids": memberList,
-		"created_at": types.StringValue(strFromMap(m, "created_at")),
-		"updated_at": types.StringValue(strFromMap(m, "updated_at")),
+		"id":          types.StringValue(strFromMap(m, "id")),
+		"name":        types.StringValue(strFromMap(m, "name")),
+		"teamlead_id": nullableString(strFromMap(m, "teamlead_id")),
+		"member_ids":  memberList,
+		"created_at":  types.StringValue(strFromMap(m, "created_at")),
+		"updated_at":  types.StringValue(strFromMap(m, "updated_at")),
 	})
 }
