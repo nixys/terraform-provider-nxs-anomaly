@@ -29,6 +29,7 @@ var scheduleItemAttrTypes = map[string]attr.Type{
 	"timezone":               types.StringType,
 	"team_id":                types.StringType,
 	"enabled":                types.BoolType,
+	"auto_handover":          types.BoolType,
 	"notify_on_shift_change": types.BoolType,
 	"rotation":               types.ObjectType{AttrTypes: rotationAttrTypes},
 	"shifts":                 types.ListType{ElemType: types.ObjectType{AttrTypes: shiftAttrTypes}},
@@ -55,6 +56,7 @@ func (d *SchedulesDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 						"timezone":               schema.StringAttribute{Computed: true},
 						"team_id":                schema.StringAttribute{Computed: true},
 						"enabled":                schema.BoolAttribute{Computed: true},
+						"auto_handover":          schema.BoolAttribute{Computed: true},
 						"notify_on_shift_change": schema.BoolAttribute{Computed: true},
 						"rotation":               rotationDataSourceSchema(),
 						"shifts": schema.ListNestedAttribute{
@@ -154,6 +156,7 @@ func scheduleItemFromAPIVal(m map[string]any) (types.Object, diag.Diagnostics) {
 		"timezone":               types.StringValue(strFromMap(m, "timezone")),
 		"team_id":                teamID,
 		"enabled":                types.BoolValue(boolFromMap(m, "enabled", true)),
+		"auto_handover":          types.BoolValue(boolFromMap(m, "auto_handover", false)),
 		"notify_on_shift_change": types.BoolValue(boolFromMap(m, "notify_on_shift_change", false)),
 		"rotation":               rotation,
 		"shifts":                 shiftList,

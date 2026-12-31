@@ -171,7 +171,7 @@ func (r *TeamResource) ImportState(ctx context.Context, req resource.ImportState
 func teamWriteBody(ctx context.Context, plan, config teamModel) map[string]any {
 	body := map[string]any{"name": plan.Name.ValueString()}
 	if !config.GrafanaCatalog.IsNull() {
-		grafanaWrite(body, "grafana_catalog", plan.GrafanaCatalog)
+		writeJSONAttribute(body, "grafana_catalog", plan.GrafanaCatalog)
 	}
 	if !config.MemberIDs.IsNull() {
 		body["member_ids"] = stringListToAny(ctx, plan.MemberIDs)
@@ -189,7 +189,7 @@ func teamModelFromAPI(m map[string]any) teamModel {
 		ID:             types.StringValue(strFromMap(m, "id")),
 		Name:           types.StringValue(strFromMap(m, "name")),
 		TeamleadID:     types.StringValue(strFromMap(m, "teamlead_id")),
-		GrafanaCatalog: grafanaRead(m["grafana_catalog"]),
+		GrafanaCatalog: readJSONAttribute(m["grafana_catalog"]),
 		MemberIDs:      memberList,
 		CreatedAt:      types.StringValue(strFromMap(m, "created_at")),
 		ProvisionedBy:  nullableString(strFromMap(m, "provisioned_by")),

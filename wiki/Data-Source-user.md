@@ -23,6 +23,7 @@ data "anomaly_user" "example" {
 
 - `created_at` (String)
 - `email` (String)
+- `finance` (Boolean)
 - `locale` (String) UI language for this person. Empty means the UI follows their browser.
 - `mattermost_id` (String)
 - `max_id` (String)

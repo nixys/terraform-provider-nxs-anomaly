@@ -33,6 +33,7 @@ Read-Only:
 
 - `created_at` (String)
 - `email` (String)
+- `finance` (Boolean)
 - `id` (String)
 - `locale` (String)
 - `mattermost_id` (String)

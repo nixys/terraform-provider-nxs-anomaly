@@ -22,6 +22,7 @@ type scheduleDataSourceModel struct {
 	Timezone            types.String `tfsdk:"timezone"`
 	TeamID              types.String `tfsdk:"team_id"`
 	Enabled             types.Bool   `tfsdk:"enabled"`
+	AutoHandover        types.Bool   `tfsdk:"auto_handover"`
 	NotifyOnShiftChange types.Bool   `tfsdk:"notify_on_shift_change"`
 	Rotation            types.Object `tfsdk:"rotation"`
 	Shifts              types.List   `tfsdk:"shifts"`
@@ -43,6 +44,7 @@ func (d *ScheduleDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 			"timezone":               schema.StringAttribute{Computed: true},
 			"team_id":                schema.StringAttribute{Computed: true},
 			"enabled":                schema.BoolAttribute{Computed: true},
+			"auto_handover":          schema.BoolAttribute{Computed: true, Description: "Automatic handovers at shift changes (EE)."},
 			"notify_on_shift_change": schema.BoolAttribute{Computed: true},
 			"rotation":               rotationDataSourceSchema(),
 			"shifts": schema.ListNestedAttribute{
@@ -123,6 +125,7 @@ func (d *ScheduleDataSource) Read(ctx context.Context, req datasource.ReadReques
 		Timezone:            model.Timezone,
 		TeamID:              model.TeamID,
 		Enabled:             model.Enabled,
+		AutoHandover:        model.AutoHandover,
 		NotifyOnShiftChange: model.NotifyOnShiftChange,
 		Rotation:            model.Rotation,
 		Shifts:              model.Shifts,

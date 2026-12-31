@@ -18,6 +18,7 @@
 
 ## Data Sources
 
+- [anomaly_capabilities](Data-Source-capabilities.md)
 - [anomaly_chatops_channel](Data-Source-chatops_channel.md)
 - [anomaly_chatops_channels](Data-Source-chatops_channels.md)
 - [anomaly_escalation_chain](Data-Source-escalation_chain.md)
@@ -28,6 +29,7 @@
 - [anomaly_maintenance_windows](Data-Source-maintenance_windows.md)
 - [anomaly_on_call](Data-Source-on_call.md)
 - [anomaly_readiness](Data-Source-readiness.md)
+- [anomaly_route_simulation](Data-Source-route_simulation.md)
 - [anomaly_schedule](Data-Source-schedule.md)
 - [anomaly_schedule_coverage](Data-Source-schedule_coverage.md)
 - [anomaly_schedule_preview](Data-Source-schedule_preview.md)

@@ -181,3 +181,15 @@
 - Module users accept Slack and Mattermost IDs and a locale. Omitting
   `notification_targets` lets the API derive the user's targets.
 - ChatOps channels and webhook escalation steps accept outbound request headers.
+
+## 1.7.0
+
+- Manage integration dashboard rules and team Grafana catalogs.
+
+## 1.8.0
+
+- Support nxs-anomaly 1.20 technical services, diagnostic URL templates,
+  Redmine profiles, finance access, incident rules, automatic handovers and contact readiness.
+- Add capabilities and route simulation data sources and expose Grafana
+  catalogs in team lookups.
+- Accept Zabbix, OpenSearch and Elasticsearch integrations and MAX channels.

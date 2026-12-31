@@ -76,6 +76,7 @@ resource "anomaly_user" "this" {
   locale                = each.value.locale
   timezone              = each.value.timezone
   on_duty               = each.value.on_duty
+  finance               = each.value.finance
   priority              = each.value.priority
   notification_targets  = each.value.notification_targets
   role                  = each.value.role
@@ -122,6 +123,7 @@ resource "anomaly_schedule" "this" {
   team_id                = local.team_id
   enabled                = each.value.enabled
   notify_on_shift_change = each.value.notify_on_shift_change
+  auto_handover          = each.value.auto_handover
 
   rotation = each.value.rotation == null ? null : {
     enabled          = each.value.rotation.enabled
@@ -176,17 +178,18 @@ resource "anomaly_escalation_chain" "this" {
 resource "anomaly_integration" "this" {
   for_each = var.integrations
 
-  name           = each.value.name
-  type           = each.value.type
-  source_type    = each.value.source_type
-  group_by       = each.value.group_by
-  webhook_secret = each.value.webhook_secret
-  team_id        = each.value.team_id != null ? each.value.team_id : (each.value.team ? local.team_id : null)
-  kafka_topic    = each.value.kafka_topic
-  templates      = each.value.templates
-  pipeline       = each.value.pipeline
-  grafana        = each.value.grafana
-  heartbeat      = each.value.heartbeat
+  name              = each.value.name
+  type              = each.value.type
+  source_type       = each.value.source_type
+  group_by          = each.value.group_by
+  webhook_secret    = each.value.webhook_secret
+  team_id           = each.value.team_id != null ? each.value.team_id : (each.value.team ? local.team_id : null)
+  kafka_topic       = each.value.kafka_topic
+  templates         = each.value.templates
+  pipeline          = each.value.pipeline
+  grafana           = each.value.grafana
+  technical_service = each.value.technical_service
+  heartbeat         = each.value.heartbeat
 
   routes = [
     for r in each.value.routes : {

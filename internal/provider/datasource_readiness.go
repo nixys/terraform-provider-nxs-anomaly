@@ -15,16 +15,24 @@ type ReadinessDataSource struct{ client *client }
 
 func NewReadinessDataSource() datasource.DataSource { return &ReadinessDataSource{} }
 
+type contactModel struct {
+	UserID       types.String `tfsdk:"user_id"`
+	Name         types.String `tfsdk:"name"`
+	Channels     types.List   `tfsdk:"channels"`
+	RecentStream types.Bool   `tfsdk:"recent_stream"`
+}
+
 type readinessDataSourceModel struct {
-	ID                 types.String `tfsdk:"id"`
-	CheckedAt          types.String `tfsdk:"checked_at"`
-	Ready              types.Bool   `tfsdk:"ready"`
-	ProductionReady    types.Bool   `tfsdk:"production_ready"`
-	Blockers           types.Int64  `tfsdk:"blockers"`
-	Warnings           types.Int64  `tfsdk:"warnings"`
-	BlockerFingerprint types.String `tfsdk:"blocker_fingerprint"`
-	Checks             types.List   `tfsdk:"checks"`
-	Acknowledgement    types.Object `tfsdk:"acknowledgement"`
+	Contacts           []contactModel `tfsdk:"on_call_contacts"`
+	ID                 types.String   `tfsdk:"id"`
+	CheckedAt          types.String   `tfsdk:"checked_at"`
+	Ready              types.Bool     `tfsdk:"ready"`
+	ProductionReady    types.Bool     `tfsdk:"production_ready"`
+	Blockers           types.Int64    `tfsdk:"blockers"`
+	Warnings           types.Int64    `tfsdk:"warnings"`
+	BlockerFingerprint types.String   `tfsdk:"blocker_fingerprint"`
+	Checks             types.List     `tfsdk:"checks"`
+	Acknowledgement    types.Object   `tfsdk:"acknowledgement"`
 }
 
 var readinessCheckAttrTypes = map[string]attr.Type{
@@ -58,6 +66,9 @@ func (d *ReadinessDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 				Computed:    true,
 				Description: "Always set to \"readiness\".",
 			},
+			"on_call_contacts": schema.ListNestedAttribute{Computed: true, Description: "Reachable channels and recent mobile presence for on-call users. Null without global admin access.", NestedObject: schema.NestedAttributeObject{Attributes: map[string]schema.Attribute{
+				"user_id": schema.StringAttribute{Computed: true}, "name": schema.StringAttribute{Computed: true}, "channels": schema.ListAttribute{Computed: true, ElementType: types.StringType}, "recent_stream": schema.BoolAttribute{Computed: true},
+			}}},
 			"checked_at": schema.StringAttribute{Computed: true},
 			"ready": schema.BoolAttribute{
 				Computed:    true,
@@ -159,7 +170,15 @@ func (d *ReadinessDataSource) Read(ctx context.Context, _ datasource.ReadRequest
 		}
 	}
 
+	var contacts []contactModel
+	if result["on_call_contacts"] != nil {
+		contacts = []contactModel{}
+		for _, c := range mapSliceFromMap(result, "on_call_contacts") {
+			contacts = append(contacts, contactModel{UserID: types.StringValue(strFromMap(c, "user_id")), Name: types.StringValue(strFromMap(c, "name")), Channels: stringSliceToList(stringSliceFromMap(c, "channels")), RecentStream: types.BoolValue(boolFromMap(c, "recent_stream", false))})
+		}
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &readinessDataSourceModel{
+		Contacts:           contacts,
 		ID:                 types.StringValue("readiness"),
 		CheckedAt:          types.StringValue(strFromMap(result, "checked_at")),
 		Ready:              types.BoolValue(boolFromMap(result, "ready", false)),

@@ -34,6 +34,7 @@ resource "anomaly_user" "alice" {
 ### Optional
 
 - `email` (String)
+- `finance` (Boolean) Grant finance access. Omit to keep the current server setting.
 - `locale` (String) UI language for this person. Empty means the UI follows their browser.
 - `mattermost_id` (String) Mattermost account ID for ChatOps actions. Set an empty string to clear it.
 - `max_id` (String) MAX account ID for ChatOps actions. Set an empty string to clear it.

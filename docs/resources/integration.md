@@ -20,22 +20,25 @@ resource "anomaly_integration" "prometheus" {
 
   webhook_secret = var.webhook_secret
 
+  technical_service = jsonencode({
+    name                 = "Checkout"
+    criticality          = "P2"
+    runbook_url          = "https://docs.example.org/checkout"
+    runbook_url_template = "https://docs.example.org/{project}/{alertname}"
+    redmine_profile      = "CHECKOUT"
+  })
+
   routes = [
     {
       name                = "critical-route"
       escalation_chain_id = anomaly_escalation_chain.critical.id
-      conditions = [
-        {
-          field = "severity"
-          op    = "eq"
-          value = "critical"
-        }
-      ]
+      match_type          = "labels"
+      labels              = { severity = "critical" }
     },
     {
       name                = "default-route"
       escalation_chain_id = anomaly_escalation_chain.critical.id
-      conditions          = []
+      is_default          = true
     }
   ]
 }
@@ -47,7 +50,8 @@ variable "webhook_secret" {
 }
 
 output "webhook_url" {
-  value = "http://localhost:8080/integrations/v1/alertmanager/${anomaly_integration.prometheus.key}"
+  sensitive = true
+  value     = "http://localhost:8080/integrations/v1/alertmanager/${anomaly_integration.prometheus.key}"
 }
 ```
 
@@ -70,8 +74,9 @@ output "webhook_url" {
 - `routes` (Attributes List) Routing rules. Exactly one route must have is_default=true. (see [below for nested schema](#nestedatt--routes))
 - `source_type` (String)
 - `team_id` (String) ID of the team that owns this integration.
+- `technical_service` (String) Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, coordinator_role and incident_rule. Use jsonencode(null) to clear the card.
 - `templates` (Map of String) Go template strings keyed by channel name (telegram, email, webhook, sms, phone; "default" covers the rest) used for notification rendering. Variables: title, severity, reason, group_id, status, user_name, user_username, labels (all of the alert's labels as "k=v, k=v"), and label_<name> for each one — so {{ .label_pod }} and {{ .label_namespace }} name the pod and namespace. Characters a template identifier cannot hold become underscores, so kubernetes.io/name is label_kubernetes_io_name. E.g. "*[{{ .severity }}]* {{ .title }} ({{ .label_namespace }})"; CamelCase aliases such as {{ .Severity }} also resolve. Removing the attribute keeps the value already stored; set templates = {} to clear them and fall back to the built-in format.
-- `type` (String) Supported integration types include webhook, slack, monium, alertmanager, pagerduty, victorops and grafana-alerting.
+- `type` (String) Supported integration types include webhook, slack, monium, alertmanager, pagerduty, victorops, grafana-alerting, zabbix, opensearch and elasticsearch.
 - `webhook_secret` (String, Sensitive) HMAC secret for webhook signature validation (X-Hub-Signature-256).
 
 ### Read-Only

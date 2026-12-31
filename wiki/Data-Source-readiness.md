@@ -19,6 +19,7 @@ data "anomaly_readiness" "all" {}
 - `checked_at` (String)
 - `checks` (Attributes List) (see [below for nested schema](#nestedatt--checks))
 - `id` (String) Always set to "readiness".
+- `on_call_contacts` (Attributes List) Reachable channels and recent mobile presence for on-call users. Null without global admin access. (see [below for nested schema](#nestedatt--on_call_contacts))
 - `production_ready` (Boolean) The weaker claim the activation gate uses: either nothing is in the way, or a named person accepted exactly the blockers listed here.
 - `ready` (Boolean) Nothing is in the way.
 - `warnings` (Number)
@@ -47,3 +48,14 @@ Read-Only:
 - `key` (String)
 - `severity` (String) ok, warning or blocker. A check that could not run is reported as a blocker, never as a pass.
 - `title` (String)
+
+
+<a id="nestedatt--on_call_contacts"></a>
+### Nested Schema for `on_call_contacts`
+
+Read-Only:
+
+- `channels` (List of String)
+- `name` (String)
+- `recent_stream` (Boolean)
+- `user_id` (String)

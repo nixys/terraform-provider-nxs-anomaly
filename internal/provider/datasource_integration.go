@@ -25,6 +25,7 @@ type integrationDataSourceModel struct {
 	Routes             types.List   `tfsdk:"routes"`
 	NotificationPolicy types.Object `tfsdk:"notification_policy"`
 	Templates          types.Map    `tfsdk:"templates"`
+	TechnicalService   types.String `tfsdk:"technical_service"`
 	Grafana            types.String `tfsdk:"grafana"`
 	Pipeline           types.String `tfsdk:"pipeline"`
 	ProvisionedBy      types.String `tfsdk:"provisioned_by"`
@@ -67,6 +68,7 @@ func (d *IntegrationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			},
 			"notification_policy": notificationPolicyDataSourceSchema(),
 			"templates":           schema.MapAttribute{Computed: true, ElementType: types.StringType},
+			"technical_service":   schema.StringAttribute{Computed: true, Description: "Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, coordinator_role and incident_rule. Use jsonencode(null) to clear the card."},
 			"grafana":             schema.StringAttribute{Computed: true, Description: "Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear."},
 			"pipeline": schema.StringAttribute{
 				Computed: true,
@@ -151,6 +153,7 @@ func (d *IntegrationDataSource) Read(ctx context.Context, req datasource.ReadReq
 		Routes:             model.Routes,
 		NotificationPolicy: model.NotificationPolicy,
 		Templates:          model.Templates,
+		TechnicalService:   model.TechnicalService,
 		Grafana:            model.Grafana,
 		Pipeline:           model.Pipeline,
 		ProvisionedBy:      model.ProvisionedBy,

@@ -10,8 +10,8 @@ Use infrastructure as code to manage:
 - users and on-call teams,
 - on-call schedules with shifts and recurrence,
 - escalation chains with all supported step types,
-- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, Grafana Alerting, Slack webhooks, and Monium,
-- ChatOps channels (Telegram, Slack, Mattermost),
+- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, Grafana Alerting, Slack webhooks, Monium, Zabbix, OpenSearch and Elasticsearch,
+- ChatOps channels (Telegram, Slack, Mattermost, MAX),
 - schedule overrides and maintenance windows.
 
 ---
@@ -66,7 +66,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.6"
+      version = "~> 1.8"
     }
   }
 }
@@ -209,7 +209,7 @@ output "alice_id" {
 When using the on-call module in `examples/module`, set `teamlead_key` to a
 member's key from `users`, or supply their ID through `teamlead_id`. Read the
 assignment from the module's `teamlead_id` output. The module requires Terraform
-1.3 or later and provider 1.5.0 or later within the 1.x series.
+1.3 or later and provider 1.8.0 or later within the 1.x series.
 
 Manages an on-call team. Provider 1.5.0 supports assigning a lead on servers
 that include nxs-anomaly commit `1bb9f80` (after 1.12.6). An administrator
@@ -1180,6 +1180,20 @@ Computed: `timezone`, `segments`, `gaps`, `overlaps`, `warnings`,
 
 ---
 
+#### Service configuration and routing checks
+
+With provider 1.8 and nxs-anomaly 1.20, use the integration's
+`technical_service` JSON to configure diagnostic links and a team Redmine
+profile. The URL template needs both `{project}` and `{alertname}` in its path.
+Keep credentials on the server. Omit the card to follow the server, or set
+`jsonencode(null)` to clear it. An omitted `incident_rule` preserves an existing
+rule. Set it to null to clear it. Enable draft mode before automatic declaration.
+
+Use `data.anomaly_capabilities.server.edition` to check the edition before
+setting `auto_handover` on an Enterprise schedule. Global administrators can
+inspect `on_call_contacts` in readiness and use `anomaly_route_simulation`
+to compare a saved chain with a candidate using a synthetic event.
+
 #### anomaly_readiness
 
 Reports whether this installation can notify anyone. With nxs-anomaly 1.12.6
@@ -1283,7 +1297,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.6"
+      version = "~> 1.8"
     }
   }
 }

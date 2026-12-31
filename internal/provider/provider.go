@@ -154,6 +154,8 @@ func (p *NxsAnomalyProvider) DataSources(_ context.Context) []func() datasource.
 		NewScheduleCoverageDataSource,
 		NewSchedulePreviewDataSource,
 		NewReadinessDataSource,
+		NewCapabilitiesDataSource,
+		NewRouteSimulationDataSource,
 	}
 }
 
