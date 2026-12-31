@@ -40,6 +40,7 @@ func (d *UserDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 				Computed:    true,
 				Description: "Name of the infrastructure-as-code tool that owns this object, absent when a person created it.",
 			},
+			"finance":  schema.BoolAttribute{Computed: true},
 			"on_duty":  schema.BoolAttribute{Computed: true},
 			"priority": schema.StringAttribute{Computed: true},
 			"role":     schema.StringAttribute{Computed: true},

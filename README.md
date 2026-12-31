@@ -12,8 +12,8 @@ Use infrastructure as code to manage:
 - users and on-call teams,
 - on-call schedules with shifts and recurrence,
 - escalation chains with all supported step types,
-- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, Grafana Alerting, Slack webhooks, and Monium,
-- ChatOps channels (Telegram, Slack, Mattermost),
+- integrations with Prometheus Alertmanager, PagerDuty, VictorOps, Grafana Alerting, Slack webhooks, Monium, Zabbix, OpenSearch and Elasticsearch,
+- ChatOps channels (Telegram, Slack, Mattermost, MAX),
 - schedule overrides and maintenance windows.
 
 ---
@@ -23,13 +23,13 @@ Use infrastructure as code to manage:
 - [Provider reference](docs/index.md): generated schemas for every resource and data source.
 - [Usage guide](docs/guides/usage.md): configuration, imports, and operational examples.
 - [Complete configuration](examples/complete/main.tf).
-- Manage all eight resources through the [reusable on-call module](examples/module/README.md). It requires Terraform 1.3 or later and provider 1.5.x or a later 1.x release.
+- Manage all eight resources through the [reusable on-call module](examples/module/README.md). It requires Terraform 1.3 or later and provider 1.8.x or a later 1.x release.
 - [Wiki](wiki/Home.md).
 - [Contributing](CONTRIBUTING.md) and [release procedure](RELEASING.md).
 
 The provider is published in the [Terraform Registry](https://registry.terraform.io/providers/nixys/nxs-anomaly/latest)
 as `nixys/nxs-anomaly`, with signed releases. The examples require the `1.x` release
-line (`~> 1.6`); see the [changelog](CHANGELOG.md) for what changed between releases.
+line (`~> 1.8`); see the [changelog](CHANGELOG.md) for what changed between releases.
 Resource and data-source schemas in `docs/` are the authoritative attribute reference.
 
 ## Contents
@@ -82,7 +82,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.6"
+      version = "~> 1.8"
     }
   }
 }
@@ -1139,6 +1139,20 @@ Computed: `timezone`, `segments`, `gaps`, `overlaps`, `warnings`,
 
 ---
 
+#### Service configuration and routing checks
+
+With provider 1.8 and nxs-anomaly 1.20, use the integration's
+`technical_service` JSON to configure diagnostic links and a team Redmine
+profile. The URL template needs both `{project}` and `{alertname}` in its path.
+Keep credentials on the server. Omit the card to follow the server, or set
+`jsonencode(null)` to clear it. An omitted `incident_rule` preserves an existing
+rule. Set it to null to clear it. Enable draft mode before automatic declaration.
+
+Use `data.anomaly_capabilities.server.edition` to check the edition before
+setting `auto_handover` on an Enterprise schedule. Global administrators can
+inspect `on_call_contacts` in readiness and use `anomaly_route_simulation`
+to compare a saved chain with a candidate using a synthetic event.
+
 #### anomaly_readiness
 
 Reports whether this installation can notify anyone. With nxs-anomaly 1.12.6
@@ -1206,7 +1220,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.6"
+      version = "~> 1.8"
     }
   }
 }

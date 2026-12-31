@@ -38,6 +38,7 @@ resource "anomaly_schedule" "weekdays" {
 
 ### Optional
 
+- `auto_handover` (Boolean) Automatic handovers at shift changes (EE).
 - `duty_role` (String) Duty role inherited by schedule overrides. Defaults to primary.
 - `enabled` (Boolean) Whether this schedule participates in on-call resolution.
 - `notify_on_shift_change` (Boolean) Notify participants when the active on-call shift changes.

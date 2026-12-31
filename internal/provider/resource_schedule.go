@@ -38,6 +38,7 @@ type scheduleModel struct {
 	Timezone            types.String `tfsdk:"timezone"`
 	TeamID              types.String `tfsdk:"team_id"`
 	Enabled             types.Bool   `tfsdk:"enabled"`
+	AutoHandover        types.Bool   `tfsdk:"auto_handover"`
 	NotifyOnShiftChange types.Bool   `tfsdk:"notify_on_shift_change"`
 	Rotation            types.Object `tfsdk:"rotation"`
 	Shifts              types.List   `tfsdk:"shifts"`
@@ -95,6 +96,7 @@ func (r *ScheduleResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 				Optional: true, Computed: true, Default: booldefault.StaticBool(true),
 				Description: "Whether this schedule participates in on-call resolution.",
 			},
+			"auto_handover": schema.BoolAttribute{Optional: true, Computed: true, Description: "Automatic handovers at shift changes (EE)."},
 			"notify_on_shift_change": schema.BoolAttribute{
 				Optional: true, Computed: true, Default: booldefault.StaticBool(false),
 				Description: "Notify participants when the active on-call shift changes.",
@@ -196,6 +198,9 @@ func (r *ScheduleResource) Create(ctx context.Context, req resource.CreateReques
 		"notify_on_shift_change": plan.NotifyOnShiftChange.ValueBool(),
 		"shifts":                 shiftsFromPlan(ctx, plan.Shifts),
 	}
+	if !plan.AutoHandover.IsNull() && !plan.AutoHandover.IsUnknown() {
+		body["auto_handover"] = plan.AutoHandover.ValueBool()
+	}
 	if !plan.Rotation.IsNull() && !plan.Rotation.IsUnknown() {
 		body["rotation"] = rotationFromPlan(ctx, plan.Rotation)
 	}
@@ -248,6 +253,9 @@ func (r *ScheduleResource) Update(ctx context.Context, req resource.UpdateReques
 		"enabled":                plan.Enabled.ValueBool(),
 		"notify_on_shift_change": plan.NotifyOnShiftChange.ValueBool(),
 		"shifts":                 shiftsFromPlan(ctx, plan.Shifts),
+	}
+	if !plan.AutoHandover.IsNull() && !plan.AutoHandover.IsUnknown() {
+		body["auto_handover"] = plan.AutoHandover.ValueBool()
 	}
 	if plan.Rotation.IsNull() {
 		body["rotation"] = nil
@@ -337,6 +345,7 @@ func scheduleModelFromAPI(m map[string]any) scheduleModel {
 		Timezone:            types.StringValue(timezone),
 		TeamID:              teamID,
 		Enabled:             types.BoolValue(boolFromMap(m, "enabled", true)),
+		AutoHandover:        types.BoolValue(boolFromMap(m, "auto_handover", false)),
 		NotifyOnShiftChange: types.BoolValue(boolFromMap(m, "notify_on_shift_change", false)),
 		Rotation:            rotation,
 		Shifts:              shiftList,

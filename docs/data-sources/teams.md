@@ -35,6 +35,7 @@ output "teams_by_name" {
 Read-Only:
 
 - `created_at` (String)
+- `grafana_catalog` (String)
 - `id` (String)
 - `member_ids` (List of String)
 - `name` (String)

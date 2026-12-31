@@ -16,12 +16,13 @@ type TeamDataSource struct{ client *client }
 func NewTeamDataSource() datasource.DataSource { return &TeamDataSource{} }
 
 type teamDataSourceModel struct {
-	ID         types.String `tfsdk:"id"`
-	Name       types.String `tfsdk:"name"`
-	TeamleadID types.String `tfsdk:"teamlead_id"`
-	MemberIDs  types.List   `tfsdk:"member_ids"`
-	CreatedAt  types.String `tfsdk:"created_at"`
-	UpdatedAt  types.String `tfsdk:"updated_at"`
+	ID             types.String `tfsdk:"id"`
+	Name           types.String `tfsdk:"name"`
+	GrafanaCatalog types.String `tfsdk:"grafana_catalog"`
+	TeamleadID     types.String `tfsdk:"teamlead_id"`
+	MemberIDs      types.List   `tfsdk:"member_ids"`
+	CreatedAt      types.String `tfsdk:"created_at"`
+	UpdatedAt      types.String `tfsdk:"updated_at"`
 }
 
 func (d *TeamDataSource) Metadata(_ context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
@@ -32,12 +33,13 @@ func (d *TeamDataSource) Schema(_ context.Context, _ datasource.SchemaRequest, r
 	resp.Schema = schema.Schema{
 		Description: "Looks up a single nxs-anomaly team by ID or name.",
 		Attributes: map[string]schema.Attribute{
-			"id":          schema.StringAttribute{Optional: true, Computed: true, Description: "Object ID to look up. Supply either id or the name/username lookup attribute."},
-			"name":        schema.StringAttribute{Optional: true, Computed: true},
-			"teamlead_id": schema.StringAttribute{Computed: true, Description: "ID of the team lead, or null when unassigned."},
-			"member_ids":  schema.ListAttribute{Computed: true, ElementType: types.StringType},
-			"created_at":  schema.StringAttribute{Computed: true},
-			"updated_at":  schema.StringAttribute{Computed: true},
+			"id":              schema.StringAttribute{Optional: true, Computed: true, Description: "Object ID to look up. Supply either id or the name/username lookup attribute."},
+			"name":            schema.StringAttribute{Optional: true, Computed: true},
+			"grafana_catalog": schema.StringAttribute{Computed: true},
+			"teamlead_id":     schema.StringAttribute{Computed: true, Description: "ID of the team lead, or null when unassigned."},
+			"member_ids":      schema.ListAttribute{Computed: true, ElementType: types.StringType},
+			"created_at":      schema.StringAttribute{Computed: true},
+			"updated_at":      schema.StringAttribute{Computed: true},
 		},
 	}
 }
@@ -96,11 +98,12 @@ func (d *TeamDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 
 	model := teamModelFromAPI(m)
 	resp.Diagnostics.Append(resp.State.Set(ctx, &teamDataSourceModel{
-		ID:         model.ID,
-		Name:       model.Name,
-		TeamleadID: nullableString(model.TeamleadID.ValueString()),
-		MemberIDs:  model.MemberIDs,
-		CreatedAt:  model.CreatedAt,
-		UpdatedAt:  model.UpdatedAt,
+		ID:             model.ID,
+		Name:           model.Name,
+		GrafanaCatalog: model.GrafanaCatalog,
+		TeamleadID:     nullableString(model.TeamleadID.ValueString()),
+		MemberIDs:      model.MemberIDs,
+		CreatedAt:      model.CreatedAt,
+		UpdatedAt:      model.UpdatedAt,
 	})...)
 }

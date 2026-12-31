@@ -42,6 +42,7 @@ data "anomaly_integration" "example" {
 - `routes` (Attributes List) (see [below for nested schema](#nestedatt--routes))
 - `source_type` (String)
 - `team_id` (String)
+- `technical_service` (String) Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, coordinator_role and incident_rule. Use jsonencode(null) to clear the card.
 - `templates` (Map of String)
 - `type` (String)
 - `updated_at` (String)

@@ -44,6 +44,7 @@ type integrationModel struct {
 	WebhookSecret      types.String `tfsdk:"webhook_secret"`
 	TeamID             types.String `tfsdk:"team_id"`
 	KafkaTopic         types.String `tfsdk:"kafka_topic"`
+	TechnicalService   types.String `tfsdk:"technical_service"`
 	Grafana            types.String `tfsdk:"grafana"`
 	Pipeline           types.String `tfsdk:"pipeline"`
 	ProvisionedBy      types.String `tfsdk:"provisioned_by"`
@@ -110,7 +111,7 @@ func (r *IntegrationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				Optional:    true,
 				Computed:    true,
 				Default:     stringdefault.StaticString("webhook"),
-				Description: "Supported integration types include webhook, slack, monium, alertmanager, pagerduty, victorops and grafana-alerting.",
+				Description: "Supported integration types include webhook, slack, monium, alertmanager, pagerduty, victorops, grafana-alerting, zabbix, opensearch and elasticsearch.",
 				Validators:  []validator.String{stringvalidator.OneOf(validIntegrationTypes...)},
 			},
 			"source_type": schema.StringAttribute{Optional: true, Computed: true},
@@ -187,7 +188,8 @@ func (r *IntegrationResource) Schema(_ context.Context, _ resource.SchemaRequest
 				ElementType: types.StringType,
 				Description: "Go template strings keyed by channel name (telegram, email, webhook, sms, phone; \"default\" covers the rest) used for notification rendering. Variables: title, severity, reason, group_id, status, user_name, user_username, labels (all of the alert's labels as \"k=v, k=v\"), and label_<name> for each one — so {{ .label_pod }} and {{ .label_namespace }} name the pod and namespace. Characters a template identifier cannot hold become underscores, so kubernetes.io/name is label_kubernetes_io_name. E.g. \"*[{{ .severity }}]* {{ .title }} ({{ .label_namespace }})\"; CamelCase aliases such as {{ .Severity }} also resolve. Removing the attribute keeps the value already stored; set templates = {} to clear them and fall back to the built-in format.",
 			},
-			"grafana": schema.StringAttribute{Optional: true, Validators: []validator.String{grafanaJSON{}}, Computed: true, Description: "Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear."},
+			"technical_service": schema.StringAttribute{Optional: true, Validators: []validator.String{serviceValidator{}}, Computed: true, Description: "Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, coordinator_role and incident_rule. Use jsonencode(null) to clear the card."},
+			"grafana":           schema.StringAttribute{Optional: true, Validators: []validator.String{grafanaJSON{}}, Computed: true, Description: "Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear."},
 			"pipeline": schema.StringAttribute{
 				Optional:   true,
 				Computed:   true,
@@ -280,6 +282,7 @@ func (r *IntegrationResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	model := integrationModelFromAPI(result)
+	model.TechnicalService = keepService(model.TechnicalService, plan.TechnicalService)
 	model.Grafana = keepEquivalentJSON(model.Grafana, plan.Grafana)
 	model.Heartbeat = keepEquivalentHeartbeat(model.Heartbeat, plan.Heartbeat)
 	if !plan.WebhookSecret.IsNull() && !plan.WebhookSecret.IsUnknown() {
@@ -304,6 +307,7 @@ func (r *IntegrationResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 	model := integrationModelFromAPI(result)
+	model.TechnicalService = keepService(model.TechnicalService, state.TechnicalService)
 	model.Grafana = keepEquivalentJSON(model.Grafana, state.Grafana)
 	model.Heartbeat = keepEquivalentHeartbeat(model.Heartbeat, state.Heartbeat)
 	if !state.WebhookSecret.IsNull() {
@@ -334,6 +338,7 @@ func (r *IntegrationResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 	model := integrationModelFromAPI(result)
+	model.TechnicalService = keepService(model.TechnicalService, plan.TechnicalService)
 	model.Grafana = keepEquivalentJSON(model.Grafana, plan.Grafana)
 	model.Heartbeat = keepEquivalentHeartbeat(model.Heartbeat, plan.Heartbeat)
 	if !plan.WebhookSecret.IsNull() && !plan.WebhookSecret.IsUnknown() {
@@ -374,7 +379,8 @@ func integrationBody(ctx context.Context, plan integrationModel) map[string]any 
 	if !plan.NotificationPolicy.IsNull() && !plan.NotificationPolicy.IsUnknown() {
 		body["notification_policy"] = notificationPolicyFromPlan(ctx, plan.NotificationPolicy)
 	}
-	grafanaWrite(body, "grafana", plan.Grafana)
+	writeJSONAttribute(body, "grafana", plan.Grafana)
+	writeJSONAttribute(body, "technical_service", plan.TechnicalService)
 	if !plan.Pipeline.IsNull() && !plan.Pipeline.IsUnknown() {
 		// Shape already checked at plan time by jsonArrayValidator, so a decode
 		// failure here is impossible rather than merely unlikely.
@@ -582,7 +588,8 @@ func integrationModelFromAPI(m map[string]any) integrationModel {
 		Routes:             routeList,
 		NotificationPolicy: policyObj,
 		Templates:          templatesMap,
-		Grafana:            grafanaRead(m["grafana"]),
+		TechnicalService:   serviceFromAPI(m),
+		Grafana:            readJSONAttribute(m["grafana"]),
 		Pipeline:           encodePipeline(m["pipeline"]),
 		ProvisionedBy:      nullableString(strFromMap(m, "provisioned_by")),
 		WebhookSecret:      types.StringNull(),

@@ -52,6 +52,7 @@ func TestProviderExposesExpectedSurface(t *testing.T) {
 		"anomaly_maintenance_window", "anomaly_maintenance_windows",
 		"anomaly_on_call",
 		"anomaly_readiness",
+		"anomaly_capabilities", "anomaly_route_simulation",
 		"anomaly_schedule", "anomaly_schedules",
 		"anomaly_schedule_coverage", "anomaly_schedule_preview",
 		"anomaly_team", "anomaly_teams",
