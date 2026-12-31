@@ -43,6 +43,7 @@ type userModel struct {
 	Timezone             types.String `tfsdk:"timezone"`
 	Locale               types.String `tfsdk:"locale"`
 	ProvisionedBy        types.String `tfsdk:"provisioned_by"`
+	Finance              types.Bool   `tfsdk:"finance"`
 	OnDuty               types.Bool   `tfsdk:"on_duty"`
 	Priority             types.String `tfsdk:"priority"`
 	Role                 types.String `tfsdk:"role"`
@@ -126,6 +127,7 @@ func (r *UserResource) Schema(_ context.Context, _ resource.SchemaRequest, resp 
 					"refuses edits from anyone else and the web UI disables its own controls, so an " +
 					"out-of-band change cannot be silently undone by the next apply.",
 			},
+			"finance": schema.BoolAttribute{Optional: true, Computed: true, Description: "Grant finance access. Omit to keep the current server setting."},
 			"on_duty": schema.BoolAttribute{
 				Optional: true,
 				Computed: true,
@@ -293,6 +295,7 @@ func userModelFromAPI(ctx context.Context, m map[string]any) userModel {
 		Timezone:             types.StringValue(strFromMap(m, "timezone")),
 		Locale:               types.StringValue(strFromMap(m, "locale")),
 		ProvisionedBy:        nullableString(strFromMap(m, "provisioned_by")),
+		Finance:              types.BoolValue(boolFromMap(m, "finance", false)),
 		OnDuty:               types.BoolValue(boolFromMap(m, "on_duty", false)),
 		Priority:             types.StringValue(strDefault(strFromMap(m, "priority"), "medium")),
 		Role:                 types.StringValue(strFromMap(m, "role")),
@@ -342,6 +345,9 @@ func userBody(plan userModel) map[string]any {
 	}
 	if !plan.Username.IsNull() && !plan.Username.IsUnknown() {
 		body["username"] = plan.Username.ValueString()
+	}
+	if !plan.Finance.IsNull() && !plan.Finance.IsUnknown() {
+		body["finance"] = plan.Finance.ValueBool()
 	}
 	if !plan.OnDuty.IsNull() && !plan.OnDuty.IsUnknown() {
 		body["on_duty"] = plan.OnDuty.ValueBool()

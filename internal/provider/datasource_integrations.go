@@ -33,6 +33,7 @@ var integrationItemAttrTypes = map[string]attr.Type{
 	"routes":              types.ListType{ElemType: types.ObjectType{AttrTypes: routeAttrTypes}},
 	"notification_policy": types.ObjectType{AttrTypes: notificationPolicyAttrTypes},
 	"templates":           types.MapType{ElemType: types.StringType},
+	"technical_service":   types.StringType,
 	"grafana":             types.StringType,
 	"team_id":             types.StringType,
 	"kafka_topic":         types.StringType,
@@ -56,7 +57,7 @@ func (d *IntegrationsDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 			},
 			"type": schema.StringAttribute{
 				Optional:    true,
-				Description: "Filter by integration type (webhook, alertmanager, pagerduty, victorops, grafana-alerting).",
+				Description: "Filter by integration type (webhook, slack, monium, alertmanager, pagerduty, victorops, grafana-alerting, zabbix, opensearch, elasticsearch).",
 			},
 			"integrations": schema.ListNestedAttribute{
 				Computed: true,
@@ -85,6 +86,7 @@ func (d *IntegrationsDataSource) Schema(_ context.Context, _ datasource.SchemaRe
 						},
 						"notification_policy": notificationPolicyDataSourceSchema(),
 						"templates":           schema.MapAttribute{Computed: true, ElementType: types.StringType},
+						"technical_service":   schema.StringAttribute{Computed: true},
 						"grafana":             schema.StringAttribute{Computed: true},
 						"team_id":             schema.StringAttribute{Computed: true},
 						"kafka_topic":         schema.StringAttribute{Computed: true},
@@ -203,6 +205,7 @@ func integrationItemFromAPIVal(m map[string]any) (types.Object, diag.Diagnostics
 		"routes":              routeList,
 		"notification_policy": model.NotificationPolicy,
 		"templates":           model.Templates,
+		"technical_service":   model.TechnicalService,
 		"grafana":             model.Grafana,
 		"team_id":             model.TeamID,
 		"kafka_topic":         model.KafkaTopic,

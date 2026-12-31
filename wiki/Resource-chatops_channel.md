@@ -28,7 +28,7 @@ resource "anomaly_chatops_channel" "ops_mattermost" {
 ### Required
 
 - `name` (String) Channel name or identifier on the platform.
-- `platform` (String) ChatOps platform: telegram, slack, mattermost.
+- `platform` (String) ChatOps platform: telegram, slack, mattermost, max.
 
 ### Optional
 

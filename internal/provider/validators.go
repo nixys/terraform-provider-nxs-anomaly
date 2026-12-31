@@ -15,10 +15,10 @@ var validStepKinds = []string{
 }
 
 var validIntegrationTypes = []string{
-	"webhook", "slack", "monium", "alertmanager", "pagerduty", "victorops", "grafana-alerting",
+	"webhook", "slack", "monium", "alertmanager", "pagerduty", "victorops", "grafana-alerting", "zabbix", "opensearch", "elasticsearch",
 }
 
-var validChatopsPlatforms = []string{"telegram", "slack", "mattermost"}
+var validChatopsPlatforms = []string{"telegram", "slack", "mattermost", "max"}
 
 var validShiftRecurrences = []string{"none", "daily", "weekly"}
 

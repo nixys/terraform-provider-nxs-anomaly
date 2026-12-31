@@ -31,7 +31,7 @@ output "integration_keys" {
 
 ### Optional
 
-- `type` (String) Filter by integration type (webhook, alertmanager, pagerduty, victorops, grafana-alerting).
+- `type` (String) Filter by integration type (webhook, slack, monium, alertmanager, pagerduty, victorops, grafana-alerting, zabbix, opensearch, elasticsearch).
 
 ### Read-Only
 
@@ -56,6 +56,7 @@ Read-Only:
 - `routes` (Attributes List) (see [below for nested schema](#nestedatt--integrations--routes))
 - `source_type` (String)
 - `team_id` (String)
+- `technical_service` (String)
 - `templates` (Map of String)
 - `type` (String)
 - `updated_at` (String)

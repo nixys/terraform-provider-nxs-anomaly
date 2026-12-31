@@ -29,6 +29,7 @@ data "anomaly_schedules" "all" {}
 
 Read-Only:
 
+- `auto_handover` (Boolean)
 - `created_at` (String)
 - `duty_role` (String)
 - `enabled` (Boolean)

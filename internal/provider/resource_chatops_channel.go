@@ -54,7 +54,7 @@ func (r *ChatopsChannelResource) Schema(_ context.Context, _ resource.SchemaRequ
 			},
 			"platform": schema.StringAttribute{
 				Required:    true,
-				Description: "ChatOps platform: telegram, slack, mattermost.",
+				Description: "ChatOps platform: telegram, slack, mattermost, max.",
 				Validators:  []validator.String{stringvalidator.OneOf(validChatopsPlatforms...)},
 			},
 			"name": schema.StringAttribute{

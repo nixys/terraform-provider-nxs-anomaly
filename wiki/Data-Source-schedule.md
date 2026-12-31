@@ -21,6 +21,7 @@ data "anomaly_schedule" "example" {
 
 ### Read-Only
 
+- `auto_handover` (Boolean) Automatic handovers at shift changes (EE).
 - `created_at` (String)
 - `duty_role` (String)
 - `enabled` (Boolean)

@@ -19,6 +19,7 @@ variable "users" {
     locale        = optional(string)
     timezone      = optional(string)
     on_duty       = optional(bool)
+    finance       = optional(bool)
     priority      = optional(string)
     role          = optional(string)
     notification_targets = optional(list(object({
@@ -93,6 +94,7 @@ variable "schedules" {
     timezone               = optional(string)
     enabled                = optional(bool, true)
     notify_on_shift_change = optional(bool, false)
+    auto_handover          = optional(bool)
     rotation = optional(object({
       enabled          = optional(bool, true)
       start_at         = string
@@ -220,17 +222,18 @@ variable "integrations" {
     `drop`; each stage has exactly one action and an optional `if` condition.
   EOT
   type = map(object({
-    name           = string
-    type           = optional(string)
-    source_type    = optional(string)
-    group_by       = optional(list(string))
-    webhook_secret = optional(string)
-    team           = optional(bool, false)
-    team_id        = optional(string)
-    kafka_topic    = optional(string)
-    templates      = optional(map(string), {})
-    pipeline       = optional(string)
-    grafana        = optional(string)
+    name              = string
+    type              = optional(string)
+    source_type       = optional(string)
+    group_by          = optional(list(string))
+    webhook_secret    = optional(string)
+    team              = optional(bool, false)
+    team_id           = optional(string)
+    kafka_topic       = optional(string)
+    templates         = optional(map(string), {})
+    pipeline          = optional(string)
+    grafana           = optional(string)
+    technical_service = optional(string)
 
     # Source silence detection: raise SourceSilent when the source stops sending
     # alerts. The check is opt-in — without the block the field is not sent, and

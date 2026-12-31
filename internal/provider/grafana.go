@@ -29,7 +29,7 @@ func (g grafanaJSON) ValidateString(ctx context.Context, req validator.StringReq
 		resp.Diagnostics.AddAttributeError(req.Path, "Invalid Grafana value", g.Description(ctx))
 	}
 }
-func grafanaWrite(body map[string]any, key string, v types.String) {
+func writeJSONAttribute(body map[string]any, key string, v types.String) {
 	if v.IsUnknown() || v.IsNull() {
 		return
 	}
@@ -38,7 +38,7 @@ func grafanaWrite(body map[string]any, key string, v types.String) {
 		body[key] = decoded
 	}
 }
-func grafanaRead(raw any) types.String {
+func readJSONAttribute(raw any) types.String {
 	if raw == nil {
 		return types.StringNull()
 	}
