@@ -56,8 +56,12 @@ func keepService(current, prior types.String) types.String {
 		return current
 	}
 	if wanted != nil && got != nil {
-		if _, ok := wanted["depends_on"]; !ok {
-			delete(got, "depends_on")
+		// Omitted map fields are retained by the API on partial edits. An
+		// explicit false or empty catalog still participates in drift detection.
+		for _, field := range []string{"depends_on", "discover_services", "catalog"} {
+			if _, ok := wanted[field]; !ok {
+				delete(got, field)
+			}
 		}
 		if names, ok := wanted["depends_on"].([]any); ok {
 			if len(names) == 0 {

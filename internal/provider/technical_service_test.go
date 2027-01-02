@@ -34,6 +34,9 @@ func TestTechnicalDependencies(t *testing.T) {
 		wanted, got string
 		equal       bool
 	}{
+		{"", `,"discover_services":true,"catalog":[{"name":"web"}]`, true},
+		{`,"discover_services":false`, `,"discover_services":true`, false},
+		{`,"catalog":[]`, `,"catalog":[{"name":"web"}]`, false},
 		{`,"depends_on":[]`, "", true},
 		{`,"depends_on":null`, "", true},
 		{"", `,"depends_on":["DB"]`, true},

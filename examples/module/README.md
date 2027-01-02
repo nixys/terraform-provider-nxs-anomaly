@@ -26,7 +26,7 @@ computed IDs around by hand:
 | Component | Version |
 |-----------|---------|
 | Terraform | >= 1.3 (requires `optional()` with default values) |
-| `nixys/nxs-anomaly` provider | >= 1.9.0, < 2.0.0 |
+| `nixys/nxs-anomaly` provider | >= 1.9.1, < 2.0.0 |
 
 Assigning a lead requires an administrator and a server with the team lead
 API introduced after nxs-anomaly 1.12.6. Omit both lead inputs to preserve the
@@ -49,7 +49,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.9"
+      version = ">= 1.9.1, < 2.0.0"
     }
   }
 }

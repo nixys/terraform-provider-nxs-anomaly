@@ -202,3 +202,8 @@
 - Validate native issue trackers and support Jira issue types and both Yandex
   organization identifiers. Normalize technical service dependency lists.
 - Extend acceptance coverage and the reusable module example for nxs-anomaly 1.21.
+
+## 1.9.1
+
+- Preserve omitted service discovery and catalog settings when refreshing
+  technical services. Explicit changes to these fields still detect drift.

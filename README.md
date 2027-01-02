@@ -23,13 +23,13 @@ Use infrastructure as code to manage:
 - [Provider reference](docs/index.md): generated schemas for every resource and data source.
 - [Usage guide](docs/guides/usage.md): configuration, imports, and operational examples.
 - [Complete configuration](examples/complete/main.tf).
-- Manage all twelve resources through the [reusable on-call module](examples/module/README.md). It requires Terraform 1.3 or later and provider 1.9.x or a later 1.x release.
+- Manage all twelve resources through the [reusable on-call module](examples/module/README.md). It requires Terraform 1.3 or later and provider 1.9.1 or a later 1.x release.
 - [Wiki](wiki/Home.md).
 - [Contributing](CONTRIBUTING.md) and [release procedure](RELEASING.md).
 
 The provider is published in the [Terraform Registry](https://registry.terraform.io/providers/nixys/nxs-anomaly/latest)
 as `nixys/nxs-anomaly`, with signed releases. The examples require the `1.x` release
-line (`~> 1.9`); see the [changelog](CHANGELOG.md) for what changed between releases.
+line (`>= 1.9.1, < 2.0.0`); see the [changelog](CHANGELOG.md) for what changed between releases.
 Resource and data-source schemas in `docs/` are the authoritative attribute reference.
 
 ## Contents
@@ -82,7 +82,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.9"
+      version = ">= 1.9.1, < 2.0.0"
     }
   }
 }
@@ -1279,7 +1279,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.9"
+      version = ">= 1.9.1, < 2.0.0"
     }
   }
 }
