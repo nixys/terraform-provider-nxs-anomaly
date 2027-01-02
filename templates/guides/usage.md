@@ -66,7 +66,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.9"
+      version = ">= 1.9.1, < 2.0.0"
     }
   }
 }
@@ -211,7 +211,7 @@ output "alice_id" {
 When using the on-call module in `examples/module`, set `teamlead_key` to a
 member's key from `users`, or supply their ID through `teamlead_id`. Read the
 assignment from the module's `teamlead_id` output. The module requires Terraform
-1.3 or later and provider 1.9.0 or later within the 1.x series.
+1.3 or later and provider 1.9.1 or later within the 1.x series.
 
 Manages an on-call team. Provider 1.5.0 supports assigning a lead on servers
 that include nxs-anomaly commit `1bb9f80` (after 1.12.6). An administrator
@@ -1356,7 +1356,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.9"
+      version = ">= 1.9.1, < 2.0.0"
     }
   }
 }

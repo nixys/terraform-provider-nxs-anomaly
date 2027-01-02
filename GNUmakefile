@@ -24,8 +24,8 @@ lint:
 
 # Install to local terraform plugins directory for manual testing
 install: build
-	mkdir -p ~/.terraform.d/plugins/registry.terraform.io/nixys/nxs-anomaly/0.1.0/$(shell go env GOOS)_$(shell go env GOARCH)
-	cp $(BINARY) ~/.terraform.d/plugins/registry.terraform.io/nixys/nxs-anomaly/0.1.0/$(shell go env GOOS)_$(shell go env GOARCH)/
+	mkdir -p ~/.terraform.d/plugins/registry.terraform.io/nixys/nxs-anomaly/1.9.1/$(shell go env GOOS)_$(shell go env GOARCH)
+	cp $(BINARY) ~/.terraform.d/plugins/registry.terraform.io/nixys/nxs-anomaly/1.9.1/$(shell go env GOOS)_$(shell go env GOARCH)/
 
 # Regenerate docs/ for the Terraform Registry from the schema and examples/.
 # The provider's type name is "anomaly"; the Registry name is "nxs-anomaly".
