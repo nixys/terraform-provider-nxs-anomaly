@@ -8,6 +8,7 @@ resource "anomaly_integration" "prometheus" {
   technical_service = jsonencode({
     name                 = "Checkout"
     criticality          = "P2"
+    depends_on           = ["Payments", "Inventory"]
     runbook_url          = "https://docs.example.org/checkout"
     runbook_url_template = "https://docs.example.org/{project}/{alertname}"
     redmine_profile      = "CHECKOUT"

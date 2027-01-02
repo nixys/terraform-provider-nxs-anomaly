@@ -193,3 +193,12 @@
 - Add capabilities and route simulation data sources and expose Grafana
   catalogs in team lookups.
 - Accept Zabbix, OpenSearch and Elasticsearch integrations and MAX channels.
+
+## 1.9.0
+
+- Add business services, team impact grants, status pages and Enterprise runbooks
+  with import support and session authentication.
+- Expose service maps, schedule overrides, route debug and readiness diagnostics.
+- Validate native issue trackers and support Jira issue types and both Yandex
+  organization identifiers. Normalize technical service dependency lists.
+- Extend acceptance coverage and the reusable module example for nxs-anomaly 1.21.

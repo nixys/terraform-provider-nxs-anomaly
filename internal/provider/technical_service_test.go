@@ -28,3 +28,25 @@ func TestServiceRoundTrip(t *testing.T) {
 		t.Fatal("rule drift hidden")
 	}
 }
+
+func TestTechnicalDependencies(t *testing.T) {
+	for _, tc := range []struct {
+		wanted, got string
+		equal       bool
+	}{
+		{`,"depends_on":[]`, "", true},
+		{`,"depends_on":null`, "", true},
+		{"", `,"depends_on":["DB"]`, true},
+		{`,"depends_on":[" DB "]`, `,"depends_on":["DB"]`, true},
+		{`,"depends_on":["DB"]`, `,"depends_on":["Cache"]`, false},
+		{`,"depends_on":[]`, `,"depends_on":["DB"]`, false},
+	} {
+		card := func(deps string) types.String {
+			return types.StringValue(`{"name":"API","criticality":"P2"` + deps + "}")
+		}
+		prior := card(tc.wanted)
+		if keepService(card(tc.got), prior).Equal(prior) != tc.equal {
+			t.Errorf("wanted %s, got %s", tc.wanted, tc.got)
+		}
+	}
+}

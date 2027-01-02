@@ -22,14 +22,17 @@ data "anomaly_readiness" "all" {}
 ### Read-Only
 
 - `acknowledgement` (Attributes) Who accepted which blockers, and why. Null when nobody has. current is false once the set of blockers has changed since. (see [below for nested schema](#nestedatt--acknowledgement))
+- `attempts_available` (Boolean) Whether delivery statistics are available to the administrator.
 - `blocker_fingerprint` (String) Identifies the exact set of blockers; empty when there are none.
 - `blockers` (Number)
+- `channel_diagnostics` (String) Per-channel transport and delivery statistics as JSON.
 - `checked_at` (String)
 - `checks` (Attributes List) (see [below for nested schema](#nestedatt--checks))
 - `id` (String) Always set to "readiness".
 - `on_call_contacts` (Attributes List) Reachable channels and recent mobile presence for on-call users. Null without global admin access. (see [below for nested schema](#nestedatt--on_call_contacts))
 - `production_ready` (Boolean) The weaker claim the activation gate uses: either nothing is in the way, or a named person accepted exactly the blockers listed here.
 - `ready` (Boolean) Nothing is in the way.
+- `replication` (String) PostgreSQL replication snapshot as JSON when available.
 - `warnings` (Number)
 
 <a id="nestedatt--acknowledgement"></a>

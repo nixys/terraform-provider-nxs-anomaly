@@ -1,0 +1,1 @@
+terraform import anomaly_status_page.checkout team_123/PAGE_KEY

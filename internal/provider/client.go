@@ -13,10 +13,11 @@ import (
 )
 
 type client struct {
-	baseURL    string
-	apiKey     string
-	httpClient *http.Client
-	maxRetries int
+	baseURL      string
+	apiKey       string
+	sessionToken string
+	httpClient   *http.Client
+	maxRetries   int
 }
 
 func newClient(baseURL, apiKey string) *client {
@@ -89,7 +90,9 @@ func (c *client) doOnce(ctx context.Context, method, path string, bodyData []byt
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("X-Nxs-Anomaly-Provisioner", "terraform")
-	if c.apiKey != "" {
+	if c.sessionToken != "" && (c.apiKey == "" || strings.HasPrefix(path, "/api/v1/business-impact") || path == operationsPath || strings.HasPrefix(path, "/api/v1/incidents?")) {
+		req.AddCookie(&http.Cookie{Name: "nxs_anomaly_session", Value: c.sessionToken})
+	} else if c.apiKey != "" {
 		req.Header.Set("X-API-Key", c.apiKey)
 	}
 
@@ -104,7 +107,7 @@ func (c *client) doOnce(ctx context.Context, method, path string, bodyData []byt
 		return nil, fmt.Errorf("read response body: %w", err)
 	}
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		var errResp map[string]any
 		_ = json.Unmarshal(respData, &errResp)
 		msg := ""
@@ -120,6 +123,22 @@ func (c *client) doOnce(ctx context.Context, method, path string, bodyData []byt
 		return map[string]any{}, nil
 	}
 
+	if path == operationsPath {
+		var value any
+		if err := json.Unmarshal(respData, &value); err != nil {
+			return nil, err
+		}
+		switch v := value.(type) {
+		case []any:
+			return map[string]any{"items": v}, nil
+		case bool:
+			return map[string]any{"changed": v}, nil
+		case map[string]any:
+			return v, nil
+		default:
+			return nil, fmt.Errorf("unexpected operations response")
+		}
+	}
 	var result map[string]any
 	if err := json.Unmarshal(respData, &result); err != nil {
 		return nil, fmt.Errorf("unmarshal response: %w", err)

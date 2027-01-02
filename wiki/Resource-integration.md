@@ -15,6 +15,7 @@ resource "anomaly_integration" "prometheus" {
   technical_service = jsonencode({
     name                 = "Checkout"
     criticality          = "P2"
+    depends_on           = ["Payments", "Inventory"]
     runbook_url          = "https://docs.example.org/checkout"
     runbook_url_template = "https://docs.example.org/{project}/{alertname}"
     redmine_profile      = "CHECKOUT"
@@ -66,7 +67,7 @@ output "webhook_url" {
 - `routes` (Attributes List) Routing rules. Exactly one route must have is_default=true. (see [below for nested schema](#nestedatt--routes))
 - `source_type` (String)
 - `team_id` (String) ID of the team that owns this integration.
-- `technical_service` (String) Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, coordinator_role and incident_rule. Use jsonencode(null) to clear the card.
+- `technical_service` (String) Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, depends_on (up to 32 service names), coordinator_role and incident_rule. Use jsonencode(null) to clear the card.
 - `templates` (Map of String) Go template strings keyed by channel name (telegram, email, webhook, sms, phone; "default" covers the rest) used for notification rendering. Variables: title, severity, reason, group_id, status, user_name, user_username, labels (all of the alert's labels as "k=v, k=v"), and label_<name> for each one — so {{ .label_pod }} and {{ .label_namespace }} name the pod and namespace. Characters a template identifier cannot hold become underscores, so kubernetes.io/name is label_kubernetes_io_name. E.g. "*[{{ .severity }}]* {{ .title }} ({{ .label_namespace }})"; CamelCase aliases such as {{ .Severity }} also resolve. Removing the attribute keeps the value already stored; set templates = {} to clear them and fall back to the built-in format.
 - `type` (String) Supported integration types include webhook, slack, monium, alertmanager, pagerduty, victorops, grafana-alerting, zabbix, opensearch and elasticsearch.
 - `webhook_secret` (String, Sensitive) HMAC secret for webhook signature validation (X-Hub-Signature-256).

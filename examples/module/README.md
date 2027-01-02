@@ -4,7 +4,7 @@ A Terraform module for declaratively describing on-call infrastructure in
 [nxs-anomaly](https://github.com/nixys/nxs-anomaly) via the
 [`nixys/nxs-anomaly` Terraform provider](../../README.md).
 
-The module wraps all 8 provider resources and links them together by local keys
+The module wraps all 12 provider resources and links them together by local keys
 (`user_key`, `schedule_key`, `escalation_chain_key`), so you do not have to pass
 computed IDs around by hand:
 
@@ -26,7 +26,7 @@ computed IDs around by hand:
 | Component | Version |
 |-----------|---------|
 | Terraform | >= 1.3 (requires `optional()` with default values) |
-| `nixys/nxs-anomaly` provider | >= 1.8.0, < 2.0.0 |
+| `nixys/nxs-anomaly` provider | >= 1.9.0, < 2.0.0 |
 
 Assigning a lead requires an administrator and a server with the team lead
 API introduced after nxs-anomaly 1.12.6. Omit both lead inputs to preserve the
@@ -49,7 +49,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.8"
+      version = "~> 1.9"
     }
   }
 }
@@ -305,6 +305,26 @@ integrations = {
 
 ## Service cards and handovers
 
-With provider 1.8, set `integrations[*].technical_service` using
+With provider 1.9, set `integrations[*].technical_service` using
 `jsonencode({ name = "API", criticality = "P2" })`. Set `users[*].finance`
 to manage finance access and `schedules[*].auto_handover` for EE handovers.
+
+## Business services and operations
+
+The [operations example](examples/operations/main.tf) uses nxs-anomaly 1.21
+Enterprise and a user session. Set `NXS_ANOMALY_SESSION_TOKEN` to an administrator
+session cookie value through your secret manager. Use `team_id` to override
+the module team. Business service rules accept an integration key or ID.
+Manager grants accept a user key or ID. Destroy disables services, pages and
+runbooks and revokes grants. Replacing a page changes its URL.
+
+The module exposes `business_service_ids`, `business_impact_manager_ids`,
+`status_page_ids` and `runbook_ids`. Use `schedule_override_queries` to
+populate `schedule_override_results`. The `service_maps` and `route_debug`
+inputs produce outputs of the same name. For route debug choose a local
+`integration_key` or an external `routing_key`. Page IDs and route debug
+results are sensitive. Protect state and plans.
+
+For CREATE_ISSUE, supply `jira_issue_type` for Jira or exactly one of
+`yandex_org_id` and `yandex_cloud_org_id` for Yandex Tracker. Native trackers
+require HTTPS, a project and a server-side `token_env`.

@@ -23,13 +23,13 @@ Use infrastructure as code to manage:
 - [Provider reference](docs/index.md): generated schemas for every resource and data source.
 - [Usage guide](docs/guides/usage.md): configuration, imports, and operational examples.
 - [Complete configuration](examples/complete/main.tf).
-- Manage all eight resources through the [reusable on-call module](examples/module/README.md). It requires Terraform 1.3 or later and provider 1.8.x or a later 1.x release.
+- Manage all twelve resources through the [reusable on-call module](examples/module/README.md). It requires Terraform 1.3 or later and provider 1.9.x or a later 1.x release.
 - [Wiki](wiki/Home.md).
 - [Contributing](CONTRIBUTING.md) and [release procedure](RELEASING.md).
 
 The provider is published in the [Terraform Registry](https://registry.terraform.io/providers/nixys/nxs-anomaly/latest)
 as `nixys/nxs-anomaly`, with signed releases. The examples require the `1.x` release
-line (`~> 1.8`); see the [changelog](CHANGELOG.md) for what changed between releases.
+line (`~> 1.9`); see the [changelog](CHANGELOG.md) for what changed between releases.
 Resource and data-source schemas in `docs/` are the authoritative attribute reference.
 
 ## Contents
@@ -82,7 +82,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.8"
+      version = "~> 1.9"
     }
   }
 }
@@ -131,6 +131,7 @@ All attributes are optional and fall back to environment variables when omitted.
 | Attribute | Type | Default | Description |
 |---------|-----|--------------|----------|
 | `url` | string | `http://localhost:8080` | Base URL of the nxs-anomaly service |
+| `session_token` | string | `""` | User session cookie value. Sensitive. |
 | `api_key` | string | `""` | API key (`X-API-Key`). Sensitive. |
 | `tls_insecure_skip_verify` | bool | `false` | Disable TLS certificate verification |
 | `request_timeout` | number | `30` | HTTP request timeout in seconds |
@@ -141,6 +142,7 @@ All attributes are optional and fall back to environment variables when omitted.
 | Variable | Attribute |
 |-----------|---------|
 | `NXS_ANOMALY_URL` | `url` |
+| `NXS_ANOMALY_SESSION_TOKEN` | `session_token` |
 | `NXS_ANOMALY_API_KEY` | `api_key` |
 | `NXS_ANOMALY_TLS_INSECURE` | `tls_insecure_skip_verify` |
 | `NXS_ANOMALY_REQUEST_TIMEOUT` | `request_timeout` |
@@ -478,7 +480,7 @@ such as `{{ .Severity }}` also work.
 
 | Field | Description |
 |------|----------|
-| `tracker_type` | Tracker type (currently `redmine`) |
+| `tracker_type` | One of `redmine`, `generic`, `jira`, `gitlab`, `youtrack`, `yandex_tracker` |
 | `url` | Tracker base URL |
 | `token` | API token (Sensitive) |
 | `token_env` | Environment variable containing the token, as an alternative to `token` |
@@ -1177,12 +1179,69 @@ or a named person has explicitly accepted the listed blockers.
 
 ---
 
+
+## Business services, incident response and diagnostics
+
+Provider 1.9 supports 12 resources and 23 data sources. Use nxs-anomaly
+1.21 or later for the tracker, topology and diagnostics examples.
+
+Set `NXS_ANOMALY_SESSION_TOKEN` to the value of the `nxs_anomaly_session`
+cookie through your secret manager. Use HTTPS. Renew expired sessions before
+planning. With both credentials set, the session handles Business Impact,
+operations and Service Map requests. The API key handles other requests.
+Without a key the session handles all requests. Protect state and saved plans,
+which may contain page keys, routing keys, event payloads and contact details.
+
+| Resource | Behavior |
+|---|---|
+| `anomaly_business_service` | Requires an administrator session. Define at least one integration rule with labels and a percentage. Rates are hundredths of the currency per minute. Set `dependencies` to upstream business service IDs in the same team. Destroy disables the service. |
+| `anomaly_business_impact_manager` | An administrator grants team report access. Destroy revokes that grant. |
+| `anomaly_status_page` | Omit `readers` for link access. An Enterprise user can set a lowercase email allowlist or lock the page with an empty set. Changing the title, client or removing restrictions replaces the URL. Destroy disables the page and removes subscriptions. |
+| `anomaly_runbook` | Requires an Enterprise team editor session. Triggers are create, declare, mitigate, restore and close. Supply 1–20 steps. Changes replace the rule. Destroy disables it. |
+
+The API lists at most 200 active pages or runbooks per team and kind. If the
+list is full and an ID is absent, refresh stops to avoid duplicate creation.
+
+For CREATE_ISSUE with `jira`, `gitlab`, `youtrack` or `yandex_tracker`, set
+`project`, an HTTPS base URL and `token_env`. Keep the token on the server.
+Jira defaults to Task unless `jira_issue_type` is set. Yandex requires exactly
+one of `yandex_org_id` and `yandex_cloud_org_id`.
+
+Inside `technical_service = jsonencode({...})`, set `depends_on` to up to 32
+unique service names. Omission preserves dependencies and an empty list clears
+them. Read topology with a team member session. Use synthetic debug events.
+
+```hcl
+data "anomaly_service_map" "checkout" {
+  team_id = anomaly_team.ops.id
+}
+
+data "anomaly_schedule_overrides" "weekdays" {
+  schedule_id = anomaly_schedule.weekdays.id
+}
+
+data "anomaly_route_debug" "checkout" {
+  integration_key = anomaly_integration.prometheus.key
+  request         = jsonencode({ labels = { alertname = "SyntheticProbe" } })
+}
+```
+
+Read `overrides` directly. Decode `nodes`, `edges` and `notification_preview`
+with `jsondecode` when available. The sensitive `result` contains the complete
+debug response. The administrator view of `anomaly_readiness` includes
+`attempts_available`, plus JSON fields `channel_diagnostics` and `replication`.
+Unavailable diagnostics return null.
+
 ## Importing Existing Resources
 
-All 8 resources support `terraform import`. Use the nxs-anomaly object ID, except for schedule overrides, which require `<schedule_id>/<override_id>`.
+All 12 resources support `terraform import`. Use an object ID for business services, `team_id/user_id` for manager grants, `team_id/id` for pages and runbooks, and `schedule_id/override_id` for schedule overrides.
 
 ```bash
 # User
+terraform import anomaly_business_service.checkout svc_123
+terraform import anomaly_business_impact_manager.checkout team_123/usr_456
+terraform import anomaly_status_page.checkout team_123/PAGE_KEY
+terraform import anomaly_runbook.checkout team_123/runbook_456
 terraform import anomaly_user.alice usr-abc123
 
 # Team
@@ -1220,7 +1279,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.8"
+      version = "~> 1.9"
     }
   }
 }
@@ -1465,6 +1524,7 @@ make testacc
 | Variable | Purpose |
 |-----------|-----------|
 | `NXS_ANOMALY_URL` | nxs-anomaly instance URL for acceptance tests |
+| `NXS_ANOMALY_SESSION_TOKEN` | `session_token` |
 | `NXS_ANOMALY_API_KEY` | API key for acceptance tests |
 
 When `NXS_ANOMALY_URL` is absent, all acceptance tests (`TestAcc*`) are skipped automatically. Set `TF_ACC=1` to enable framework acceptance tests.
