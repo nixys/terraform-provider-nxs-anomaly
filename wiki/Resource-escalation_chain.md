@@ -26,6 +26,22 @@ resource "anomaly_escalation_chain" "critical" {
       webhook_url = "https://hooks.example.com/pagerduty-bridge"
       # Sent with every post; env: is resolved by nxs-anomaly at send time.
       headers = { "Authorization" = "env:PAGERDUTY_BRIDGE_TOKEN" }
+    },
+    {
+      kind            = "CREATE_ISSUE"
+      tracker_type    = "jira"
+      jira_issue_type = "Bug"
+      url             = "https://example.atlassian.net"
+      project         = "OPS"
+      token_env       = "JIRA_TOKEN"
+    },
+    {
+      kind                = "CREATE_ISSUE"
+      tracker_type        = "yandex_tracker"
+      yandex_cloud_org_id = "cloud-org-id"
+      url                 = "https://api.tracker.yandex.net"
+      project             = "OPS"
+      token_env           = "TRACKER_TOKEN"
     }
   ]
 }
@@ -67,6 +83,7 @@ Optional:
 - `from_position` (Number) Step position (0-based) to jump back to (REPEAT).
 - `headers` (Map of String, Sensitive) TRIGGER_WEBHOOK only. Headers sent with every outbound post, retries included — typically `Authorization` or `X-Api-Key` for a gateway that authenticates its callers. Values may be `env:VARIABLE` references resolved by nxs-anomaly at send time (the production profile refuses inline values). Names are written in canonical form (`X-Api-Key`, not `x-api-key`), as the API stores them. `Host`, `Content-Length`, `Content-Type`, `Transfer-Encoding` and `Connection` cannot be set. Requires nxs-anomaly 1.7.0 or newer.
 - `id` (String)
+- `jira_issue_type` (String) Jira Cloud issue type. Defaults to Task on delivery.
 - `max_repeat_count` (Number) Maximum number of repetitions (REPEAT).
 - `project` (String) Issue tracker project identifier (CREATE_ISSUE).
 - `schedule_id` (String) Schedule ID (NOTIFY_SCHEDULE).
@@ -75,11 +92,13 @@ Optional:
 - `time_window` (Attributes) Select the primary schedule inside this window and outside_schedule_id otherwise. Both schedules use the same duty role filter. (see [below for nested schema](#nestedatt--steps--time_window))
 - `token` (String, Sensitive) API token for the issue tracker (CREATE_ISSUE).
 - `token_env` (String) Environment variable name holding the token (CREATE_ISSUE).
-- `tracker_type` (String) Issue tracker type, e.g. redmine (CREATE_ISSUE).
+- `tracker_type` (String) CREATE_ISSUE tracker. Use redmine, generic, jira, gitlab, youtrack or yandex_tracker. Native trackers require an HTTPS URL, project and token_env.
 - `url` (String) Issue tracker base URL (CREATE_ISSUE).
 - `user_id` (String) User ID for emergency notification (NOTIFY_EMERGENCY).
 - `user_ids` (List of String) User IDs to notify (NOTIFY_USER).
 - `webhook_url` (String) Webhook URL (TRIGGER_WEBHOOK).
+- `yandex_cloud_org_id` (String) Yandex Cloud organization ID. Conflicts with yandex_org_id.
+- `yandex_org_id` (String) Yandex 360 organization ID. Choose exactly one organization ID for yandex_tracker.
 
 <a id="nestedatt--steps--time_window"></a>
 ### Nested Schema for `steps.time_window`

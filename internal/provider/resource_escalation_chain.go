@@ -82,13 +82,16 @@ var stepAttrTypes = map[string]attr.Type{
 	// WAIT (field name matches engine: delay_minutes)
 	"delay_minutes": types.Int64Type,
 	// CREATE_ISSUE
-	"tracker_type":     types.StringType,
-	"url":              types.StringType,
-	"token":            types.StringType,
-	"token_env":        types.StringType,
-	"project":          types.StringType,
-	"subject_template": types.StringType,
-	"body_template":    types.StringType,
+	"jira_issue_type":     types.StringType,
+	"yandex_org_id":       types.StringType,
+	"yandex_cloud_org_id": types.StringType,
+	"tracker_type":        types.StringType,
+	"url":                 types.StringType,
+	"token":               types.StringType,
+	"token_env":           types.StringType,
+	"project":             types.StringType,
+	"subject_template":    types.StringType,
+	"body_template":       types.StringType,
 	// REPEAT
 	"from_position":    types.Int64Type,
 	"max_repeat_count": types.Int64Type,
@@ -188,10 +191,13 @@ func (r *EscalationChainResource) Schema(_ context.Context, _ resource.SchemaReq
 							Description: "Delay in minutes before the next step (WAIT).",
 						},
 						// CREATE_ISSUE
+						"jira_issue_type":     schema.StringAttribute{Optional: true, Description: "Jira Cloud issue type. Defaults to Task on delivery."},
+						"yandex_org_id":       schema.StringAttribute{Optional: true, Description: "Yandex 360 organization ID. Choose exactly one organization ID for yandex_tracker."},
+						"yandex_cloud_org_id": schema.StringAttribute{Optional: true, Description: "Yandex Cloud organization ID. Conflicts with yandex_org_id."},
 						"tracker_type": schema.StringAttribute{
 							Optional:    true,
 							Computed:    true,
-							Description: "Issue tracker type, e.g. redmine (CREATE_ISSUE).",
+							Description: "CREATE_ISSUE tracker. Use redmine, generic, jira, gitlab, youtrack or yandex_tracker. Native trackers require an HTTPS URL, project and token_env.",
 						},
 						"url": schema.StringAttribute{
 							Optional:    true,
@@ -379,6 +385,10 @@ func stepsFromPlan(ctx context.Context, list types.List) []any {
 			step["headers"] = h
 		}
 		setIfNonEmpty(step, a, "tracker_type")
+		setIfNonEmpty(step, a, "jira_issue_type")
+		setIfNonEmpty(step, a, "yandex_org_id")
+		setIfNonEmpty(step, a, "yandex_cloud_org_id")
+
 		setIfNonEmpty(step, a, "url")
 		setIfNonEmpty(step, a, "token")
 		setIfNonEmpty(step, a, "token_env")
@@ -420,29 +430,32 @@ func escalationChainModelFromAPI(m map[string]any) escalationChainModel {
 	var stepVals []attr.Value
 	for _, s := range rawSteps {
 		obj, _ := types.ObjectValue(stepAttrTypes, map[string]attr.Value{
-			"id":               types.StringValue(strFromMap(s, "id")),
-			"kind":             types.StringValue(strFromMap(s, "kind")),
-			"user_ids":         stringSliceToList(stringSliceFromMap(s, "user_ids")),
-			"time_window":      dutyWindowFromAPI(s["time_window"]),
-			"duty_role":        types.StringValue(strFromMap(s, "duty_role")),
-			"schedule_id":      types.StringValue(strFromMap(s, "schedule_id")),
-			"allow_uncovered":  types.BoolValue(boolFromMap(s, "allow_uncovered", false)),
-			"team_id":          types.StringValue(strFromMap(s, "team_id")),
-			"fallback_to_all":  types.BoolValue(boolFromMap(s, "fallback_to_all", true)),
-			"user_id":          types.StringValue(strFromMap(s, "user_id")),
-			"webhook_url":      types.StringValue(strFromMap(s, "webhook_url")),
-			"headers":          headersToMap(s["headers"]),
-			"delay_minutes":    types.Int64Value(int64FromMap(s, "delay_minutes", 0)),
-			"tracker_type":     types.StringValue(strFromMap(s, "tracker_type")),
-			"url":              types.StringValue(strFromMap(s, "url")),
-			"token":            types.StringValue(strFromMap(s, "token")),
-			"token_env":        types.StringValue(strFromMap(s, "token_env")),
-			"project":          types.StringValue(strFromMap(s, "project")),
-			"subject_template": types.StringValue(strFromMap(s, "subject_template")),
-			"body_template":    types.StringValue(strFromMap(s, "body_template")),
-			"from_position":    types.Int64Value(int64FromMap(s, "from_position", 0)),
-			"max_repeat_count": types.Int64Value(int64FromMap(s, "max_repeat_count", 0)),
-			"cooldown_minutes": types.Int64Value(int64FromMap(s, "cooldown_minutes", 0)),
+			"id":                  types.StringValue(strFromMap(s, "id")),
+			"kind":                types.StringValue(strFromMap(s, "kind")),
+			"user_ids":            stringSliceToList(stringSliceFromMap(s, "user_ids")),
+			"time_window":         dutyWindowFromAPI(s["time_window"]),
+			"duty_role":           types.StringValue(strFromMap(s, "duty_role")),
+			"schedule_id":         types.StringValue(strFromMap(s, "schedule_id")),
+			"allow_uncovered":     types.BoolValue(boolFromMap(s, "allow_uncovered", false)),
+			"team_id":             types.StringValue(strFromMap(s, "team_id")),
+			"fallback_to_all":     types.BoolValue(boolFromMap(s, "fallback_to_all", true)),
+			"user_id":             types.StringValue(strFromMap(s, "user_id")),
+			"webhook_url":         types.StringValue(strFromMap(s, "webhook_url")),
+			"headers":             headersToMap(s["headers"]),
+			"delay_minutes":       types.Int64Value(int64FromMap(s, "delay_minutes", 0)),
+			"jira_issue_type":     nullableString(strFromMap(s, "jira_issue_type")),
+			"yandex_org_id":       nullableString(strFromMap(s, "yandex_org_id")),
+			"yandex_cloud_org_id": nullableString(strFromMap(s, "yandex_cloud_org_id")),
+			"tracker_type":        types.StringValue(strFromMap(s, "tracker_type")),
+			"url":                 types.StringValue(strFromMap(s, "url")),
+			"token":               types.StringValue(strFromMap(s, "token")),
+			"token_env":           types.StringValue(strFromMap(s, "token_env")),
+			"project":             types.StringValue(strFromMap(s, "project")),
+			"subject_template":    types.StringValue(strFromMap(s, "subject_template")),
+			"body_template":       types.StringValue(strFromMap(s, "body_template")),
+			"from_position":       types.Int64Value(int64FromMap(s, "from_position", 0)),
+			"max_repeat_count":    types.Int64Value(int64FromMap(s, "max_repeat_count", 0)),
+			"cooldown_minutes":    types.Int64Value(int64FromMap(s, "cooldown_minutes", 0)),
 		})
 		stepVals = append(stepVals, obj)
 	}
@@ -477,6 +490,10 @@ func preserveStepKinds(actual, prior types.List) types.List {
 		oldKind, oldKindOK := oldAttrs["kind"].(types.String)
 		if kindOK && oldKindOK && !oldKind.IsUnknown() && !oldKind.IsNull() && strings.EqualFold(kind.ValueString(), oldKind.ValueString()) {
 			attrs["kind"] = oldKind
+			// The server strips trailing slashes from tracker base URLs.
+			if kind.ValueString() == "CREATE_ISSUE" && attrStr(attrs, "url") != "" && strings.TrimRight(attrStr(oldAttrs, "url"), "/") == attrStr(attrs, "url") {
+				attrs["url"] = oldAttrs["url"]
+			}
 			updated, diags := types.ObjectValue(stepAttrTypes, attrs)
 			if !diags.HasError() {
 				values[i] = updated

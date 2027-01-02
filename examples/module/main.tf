@@ -33,26 +33,29 @@ locals {
       name = chain.name
       steps = [
         for s in chain.steps : {
-          kind             = s.kind
-          delay_minutes    = s.delay_minutes
-          user_ids         = s.user_keys != null ? [for uk in s.user_keys : local.user_ids[uk]] : s.user_ids
-          user_id          = s.user_key != null ? local.user_ids[s.user_key] : s.user_id
-          schedule_id      = s.schedule_key != null ? local.schedule_ids[s.schedule_key] : s.schedule_id
-          allow_uncovered  = s.allow_uncovered
-          team_id          = s.team ? local.team_id : s.team_id
-          fallback_to_all  = s.fallback_to_all
-          headers          = s.headers
-          webhook_url      = s.webhook_url
-          tracker_type     = s.tracker_type
-          url              = s.url
-          token            = s.token
-          token_env        = s.token_env
-          project          = s.project
-          subject_template = s.subject_template
-          body_template    = s.body_template
-          from_position    = s.from_position
-          max_repeat_count = s.max_repeat_count
-          cooldown_minutes = s.cooldown_minutes
+          kind                = s.kind
+          delay_minutes       = s.delay_minutes
+          user_ids            = s.user_keys != null ? [for uk in s.user_keys : local.user_ids[uk]] : s.user_ids
+          user_id             = s.user_key != null ? local.user_ids[s.user_key] : s.user_id
+          schedule_id         = s.schedule_key != null ? local.schedule_ids[s.schedule_key] : s.schedule_id
+          allow_uncovered     = s.allow_uncovered
+          team_id             = s.team ? local.team_id : s.team_id
+          fallback_to_all     = s.fallback_to_all
+          headers             = s.headers
+          webhook_url         = s.webhook_url
+          tracker_type        = s.tracker_type
+          jira_issue_type     = s.jira_issue_type
+          yandex_org_id       = s.yandex_org_id
+          yandex_cloud_org_id = s.yandex_cloud_org_id
+          url                 = s.url
+          token               = s.token
+          token_env           = s.token_env
+          project             = s.project
+          subject_template    = s.subject_template
+          body_template       = s.body_template
+          from_position       = s.from_position
+          max_repeat_count    = s.max_repeat_count
+          cooldown_minutes    = s.cooldown_minutes
         }
       ]
     }

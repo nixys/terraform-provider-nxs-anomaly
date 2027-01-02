@@ -23,6 +23,9 @@ type contactModel struct {
 }
 
 type readinessDataSourceModel struct {
+	Attempts           types.Bool     `tfsdk:"attempts_available"`
+	Channels           types.String   `tfsdk:"channel_diagnostics"`
+	Replication        types.String   `tfsdk:"replication"`
 	Contacts           []contactModel `tfsdk:"on_call_contacts"`
 	ID                 types.String   `tfsdk:"id"`
 	CheckedAt          types.String   `tfsdk:"checked_at"`
@@ -62,6 +65,9 @@ func (d *ReadinessDataSource) Schema(_ context.Context, _ datasource.SchemaReque
 		Description: "Whether this installation can actually page someone. Read it after the " +
 			"objects are in place to fail a pipeline that has left a hole in the alert path.",
 		Attributes: map[string]schema.Attribute{
+			"attempts_available":  schema.BoolAttribute{Computed: true, Description: "Whether delivery statistics are available to the administrator."},
+			"channel_diagnostics": schema.StringAttribute{Computed: true, Description: "Per-channel transport and delivery statistics as JSON."},
+			"replication":         schema.StringAttribute{Computed: true, Description: "PostgreSQL replication snapshot as JSON when available."},
 			"id": schema.StringAttribute{
 				Computed:    true,
 				Description: "Always set to \"readiness\".",
@@ -128,7 +134,7 @@ func (d *ReadinessDataSource) Configure(_ context.Context, req datasource.Config
 }
 
 func (d *ReadinessDataSource) Read(ctx context.Context, _ datasource.ReadRequest, resp *datasource.ReadResponse) {
-	result, err := d.client.get(ctx, "/api/v1/readiness")
+	result, err := d.client.get(ctx, "/api/v1/readiness?diagnostics=true")
 	if err != nil {
 		resp.Diagnostics.AddError("read readiness report failed", err.Error())
 		return
@@ -177,7 +183,12 @@ func (d *ReadinessDataSource) Read(ctx context.Context, _ datasource.ReadRequest
 			contacts = append(contacts, contactModel{UserID: types.StringValue(strFromMap(c, "user_id")), Name: types.StringValue(strFromMap(c, "name")), Channels: stringSliceToList(stringSliceFromMap(c, "channels")), RecentStream: types.BoolValue(boolFromMap(c, "recent_stream", false))})
 		}
 	}
+	attempts := types.BoolNull()
+	if b, ok := result["attempts_available"].(bool); ok {
+		attempts = types.BoolValue(b)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &readinessDataSourceModel{
+		Attempts: attempts, Channels: readJSONAttribute(result["channel_diagnostics"]), Replication: readJSONAttribute(result["replication"]),
 		Contacts:           contacts,
 		ID:                 types.StringValue("readiness"),
 		CheckedAt:          types.StringValue(strFromMap(result, "checked_at")),

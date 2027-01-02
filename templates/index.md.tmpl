@@ -11,7 +11,7 @@ configuration as code. The Registry source is `nixys/nxs-anomaly`; use the local
 name `anomaly` for the `anomaly_*` resources and data sources.
 
 Requires Terraform 1.0 or later and a compatible nxs-anomaly `/api/v1/` API.
-Authenticate with an API key. Explicit provider attributes override environment
+Use an API key for on-call configuration. Business Impact, Service Map and Enterprise runbooks require a user session via `NXS_ANOMALY_SESSION_TOKEN`. Explicit provider attributes override environment
 variables. API keys and sensitive resource values can be stored in Terraform
 state, so use a backend with appropriate access controls.
 

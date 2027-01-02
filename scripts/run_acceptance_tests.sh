@@ -104,6 +104,10 @@ echo "==> nxs-anomaly binary: ${NXS_BINARY}"
 # ── 3. Start nxs-anomaly ─────────────────────────────────────────────────────
 
 echo "==> Starting nxs-anomaly"
+# Only bootstrap the disposable database. Session-only endpoints reject API keys.
+admin_password="$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')"
+NXS_ANOMALY_BOOTSTRAP_ADMIN_USERNAME=tf_acceptance \
+NXS_ANOMALY_BOOTSTRAP_ADMIN_PASSWORD="${admin_password}" \
 NXS_ANOMALY_DB_DSN="${DATABASE_URL}" \
 NXS_ANOMALY_API_KEY="${CI_TEST_API_KEY}" \
 NXS_ANOMALY_ADDR="127.0.0.1:${API_PORT}" \
@@ -125,6 +129,11 @@ curl -sf http://127.0.0.1:${API_PORT}/health >/dev/null
 
 # ── 4. Acceptance tests ───────────────────────────────────────────────────────
 
+NXS_ANOMALY_SESSION_TOKEN="$(printf '{"login":"tf_acceptance","password":"%s"}' "$admin_password" |
+  curl -fsS -c - -o /dev/null -H 'Content-Type: application/json' --data-binary @- "http://127.0.0.1:${API_PORT}/api/v1/auth/login" |
+  awk '$6 == "nxs_anomaly_session" {print $7}')"
+test -n "$NXS_ANOMALY_SESSION_TOKEN"
+export NXS_ANOMALY_SESSION_TOKEN
 echo "==> Running acceptance tests"
 NXS_ANOMALY_URL="http://127.0.0.1:${API_PORT}" \
 NXS_ANOMALY_API_KEY="${CI_TEST_API_KEY}" \

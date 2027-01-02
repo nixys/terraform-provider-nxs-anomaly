@@ -41,6 +41,7 @@ Read-Only:
 - `from_position` (Number)
 - `headers` (Map of String, Sensitive)
 - `id` (String)
+- `jira_issue_type` (String)
 - `kind` (String)
 - `max_repeat_count` (Number)
 - `project` (String)
@@ -55,6 +56,8 @@ Read-Only:
 - `user_id` (String)
 - `user_ids` (List of String)
 - `webhook_url` (String)
+- `yandex_cloud_org_id` (String)
+- `yandex_org_id` (String)
 
 <a id="nestedatt--escalation_chains--steps--time_window"></a>
 ### Nested Schema for `escalation_chains.steps.time_window`

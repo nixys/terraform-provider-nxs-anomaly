@@ -11,7 +11,7 @@ configuration as code. The Registry source is `nixys/nxs-anomaly`; use the local
 name `anomaly` for the `anomaly_*` resources and data sources.
 
 Requires Terraform 1.0 or later and a compatible nxs-anomaly `/api/v1/` API.
-Authenticate with an API key. Explicit provider attributes override environment
+Use an API key for on-call configuration. Business Impact, Service Map and Enterprise runbooks require a user session via `NXS_ANOMALY_SESSION_TOKEN`. Explicit provider attributes override environment
 variables. API keys and sensitive resource values can be stored in Terraform
 state, so use a backend with appropriate access controls.
 
@@ -22,7 +22,7 @@ terraform {
   required_providers {
     anomaly = {
       source  = "nixys/nxs-anomaly"
-      version = "~> 1.6"
+      version = "~> 1.9"
     }
   }
 }
@@ -53,6 +53,7 @@ variable "anomaly_api_key" {
 - `api_key` (String, Sensitive) API key for authentication. Env: NXS_ANOMALY_API_KEY.
 - `max_retries` (Number) Number of retries on 502/503/504 responses (default 0). Env: NXS_ANOMALY_MAX_RETRIES.
 - `request_timeout` (Number) HTTP request timeout in seconds (default 30). Env: NXS_ANOMALY_REQUEST_TIMEOUT.
+- `session_token` (String, Sensitive) User session cookie value (NXS_ANOMALY_SESSION_TOKEN). Used for Business Impact, operations and Service Map, and for all requests when no API key is configured.
 - `tls_insecure_skip_verify` (Boolean) Disable TLS certificate verification. Env: NXS_ANOMALY_TLS_INSECURE.
 - `url` (String) Base URL of the nxs-anomaly API (e.g. http://localhost:8080). Env: NXS_ANOMALY_URL.
 

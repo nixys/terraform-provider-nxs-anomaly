@@ -56,6 +56,19 @@ func keepService(current, prior types.String) types.String {
 		return current
 	}
 	if wanted != nil && got != nil {
+		if _, ok := wanted["depends_on"]; !ok {
+			delete(got, "depends_on")
+		}
+		if names, ok := wanted["depends_on"].([]any); ok {
+			if len(names) == 0 {
+				delete(wanted, "depends_on")
+			}
+			for i, v := range names {
+				if name, ok := v.(string); ok {
+					names[i] = strings.TrimSpace(name)
+				}
+			}
+		}
 		// The API retains an omitted rule, removes explicit null and sorts invitees.
 		if _, ok := wanted["incident_rule"]; !ok {
 			delete(got, "incident_rule")

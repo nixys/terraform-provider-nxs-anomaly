@@ -180,13 +180,16 @@ variable "escalation_chains" {
       webhook_url = optional(string)
 
       # CREATE_ISSUE
-      tracker_type     = optional(string)
-      url              = optional(string)
-      token            = optional(string)
-      token_env        = optional(string)
-      project          = optional(string)
-      subject_template = optional(string)
-      body_template    = optional(string)
+      tracker_type        = optional(string)
+      jira_issue_type     = optional(string)
+      yandex_org_id       = optional(string)
+      yandex_cloud_org_id = optional(string)
+      url                 = optional(string)
+      token               = optional(string)
+      token_env           = optional(string)
+      project             = optional(string)
+      subject_template    = optional(string)
+      body_template       = optional(string)
 
       # REPEAT
       from_position    = optional(number)

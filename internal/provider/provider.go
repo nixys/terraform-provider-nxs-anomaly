@@ -23,6 +23,7 @@ type NxsAnomalyProvider struct {
 
 type providerModel struct {
 	URL                   types.String `tfsdk:"url"`
+	SessionToken          types.String `tfsdk:"session_token"`
 	APIKey                types.String `tfsdk:"api_key"`
 	TLSInsecureSkipVerify types.Bool   `tfsdk:"tls_insecure_skip_verify"`
 	RequestTimeout        types.Int64  `tfsdk:"request_timeout"`
@@ -48,6 +49,7 @@ func (p *NxsAnomalyProvider) Schema(_ context.Context, _ provider.SchemaRequest,
 				Optional:    true,
 				Description: "Base URL of the nxs-anomaly API (e.g. http://localhost:8080). Env: NXS_ANOMALY_URL.",
 			},
+			"session_token": schema.StringAttribute{Optional: true, Sensitive: true, Description: "User session cookie value (NXS_ANOMALY_SESSION_TOKEN). Used for Business Impact, operations and Service Map, and for all requests when no API key is configured."},
 			"api_key": schema.StringAttribute{
 				Optional:    true,
 				Sensitive:   true,
@@ -105,7 +107,8 @@ func (p *NxsAnomalyProvider) Configure(ctx context.Context, req provider.Configu
 	}
 
 	httpClient := &http.Client{
-		Timeout: time.Duration(timeout) * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		Timeout:       time.Duration(timeout) * time.Second,
 		Transport: &http.Transport{
 			TLSClientConfig: &tls.Config{
 				InsecureSkipVerify: tlsInsecure, //nolint:gosec
@@ -114,12 +117,20 @@ func (p *NxsAnomalyProvider) Configure(ctx context.Context, req provider.Configu
 	}
 
 	c := newClientWithOptions(url, apiKey, httpClient, int(maxRetries))
+	c.sessionToken = os.Getenv("NXS_ANOMALY_SESSION_TOKEN")
+	if !cfg.SessionToken.IsNull() && !cfg.SessionToken.IsUnknown() {
+		c.sessionToken = cfg.SessionToken.ValueString()
+	}
 	resp.DataSourceData = c
 	resp.ResourceData = c
 }
 
 func (p *NxsAnomalyProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
+		NewBusinessServiceResource,
+		NewBusinessImpactManagerResource,
+		NewStatusPageResource,
+		NewRunbookResource,
 		NewUserResource,
 		NewTeamResource,
 		NewScheduleResource,
@@ -156,6 +167,9 @@ func (p *NxsAnomalyProvider) DataSources(_ context.Context) []func() datasource.
 		NewReadinessDataSource,
 		NewCapabilitiesDataSource,
 		NewRouteSimulationDataSource,
+		NewRouteDebugDataSource,
+		NewServiceMapDataSource,
+		NewScheduleOverridesDataSource,
 	}
 }
 

@@ -68,7 +68,7 @@ func (d *IntegrationDataSource) Schema(_ context.Context, _ datasource.SchemaReq
 			},
 			"notification_policy": notificationPolicyDataSourceSchema(),
 			"templates":           schema.MapAttribute{Computed: true, ElementType: types.StringType},
-			"technical_service":   schema.StringAttribute{Computed: true, Description: "Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, coordinator_role and incident_rule. Use jsonencode(null) to clear the card."},
+			"technical_service":   schema.StringAttribute{Computed: true, Description: "Technical service JSON with name, criticality (P1–P4), runbook_url, runbook_url_template, dashboard_url, redmine_profile, depends_on (up to 32 service names), coordinator_role and incident_rule. Use jsonencode(null) to clear the card."},
 			"grafana":             schema.StringAttribute{Computed: true, Description: "Ordered dashboard rules via jsonencode. Omit to keep settings, use jsonencode(null) to clear."},
 			"pipeline": schema.StringAttribute{
 				Computed: true,

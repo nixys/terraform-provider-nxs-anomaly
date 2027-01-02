@@ -36,6 +36,10 @@ func TestProviderExposesExpectedSurface(t *testing.T) {
 	}
 
 	wantResources := []string{
+		"anomaly_business_service",
+		"anomaly_business_impact_manager",
+		"anomaly_status_page",
+		"anomaly_runbook",
 		"anomaly_chatops_channel",
 		"anomaly_escalation_chain",
 		"anomaly_integration",
@@ -46,6 +50,7 @@ func TestProviderExposesExpectedSurface(t *testing.T) {
 		"anomaly_user",
 	}
 	wantDataSources := []string{
+		"anomaly_service_map", "anomaly_schedule_overrides", "anomaly_route_debug",
 		"anomaly_chatops_channel", "anomaly_chatops_channels",
 		"anomaly_escalation_chain", "anomaly_escalation_chains",
 		"anomaly_integration", "anomaly_integrations",
